@@ -1,0 +1,3682 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>🍬 Candy Crush Ultimate</title>
+  <style>
+    :root {
+      --primary: #667eea;
+      --primary-dark: #764ba2;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --bg-light: #f3f4f6;
+      --bg-dark: #1f2937;
+      --text-light: #1f2937;
+      --text-dark: #f3f4f6;
+      --cell-size: min(10vw, 50px);
+      --candy-pink: #ff6b9d;
+      --candy-purple: #9b59b6;
+      --candy-gold: #f4d03f;
+      --chocolate: #5d4e37;
+      --chocolate-light: #8b7355;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      position: fixed;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      -webkit-overflow-scrolling: none;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-light);
+      color: var(--text-light);
+    }
+
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    body.dark-mode {
+      --bg-light: #1f2937;
+      --text-light: #f3f4f6;
+      background: var(--bg-dark);
+      color: var(--text-dark);
+    }
+
+    #app {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .screen {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+    }
+
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, var(--candy-pink) 0%, var(--candy-purple) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      gap: 30px;
+    }
+
+    .splash-title {
+      font-size: 72px;
+      text-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+      animation: bounce 1s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-15px); }
+    }
+
+    .splash-subtitle {
+      font-size: 28px;
+      color: white;
+      font-weight: bold;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .splash-btn {
+      font-size: 24px;
+      padding: 20px 50px;
+      border-radius: 50px;
+      background: linear-gradient(135deg, #fff 0%, #f0f0f0 100%);
+      color: var(--candy-pink);
+      border: 4px solid white;
+      cursor: pointer;
+      font-weight: bold;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+      transition: transform 0.2s;
+    }
+
+    .splash-btn:hover, .splash-btn:active {
+      transform: scale(1.05);
+    }
+
+    .btn {
+      padding: 14px 28px;
+      border-radius: 12px;
+      border: none;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      min-height: 48px;
+      min-width: 48px;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--candy-pink) 0%, var(--candy-purple) 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(255, 107, 157, 0.4);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 2px solid var(--candy-pink);
+      color: var(--candy-pink);
+    }
+
+    .btn-icon {
+      padding: 12px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      color: white;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      margin-bottom: 16px;
+    }
+
+    .header-coins {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      padding: 8px 16px;
+      border-radius: 20px;
+      color: white;
+      font-weight: bold;
+      box-shadow: 0 2px 8px rgba(251, 191, 36, 0.4);
+    }
+
+    .profiles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .profile-card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+      border: 3px solid transparent;
+    }
+
+    .profile-card:hover, .profile-card:active {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      border-color: var(--candy-pink);
+    }
+
+    .dark-mode .profile-card {
+      background: #374151;
+    }
+
+    .profile-card.add-new {
+      border: 3px dashed #ccc;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .profile-avatar {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--candy-pink);
+    }
+
+    .profile-name {
+      font-weight: bold;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .profile-level {
+      font-size: 14px;
+      color: #888;
+    }
+
+    .profile-lock {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 16px;
+    }
+
+    .avatars-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .avatar-option {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .avatar-option.selected {
+      border-color: var(--candy-pink);
+      transform: scale(1.1);
+    }
+
+    .level-select-screen {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 30%, #98D8C8 60%, #7CB342 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .level-select-screen::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: 
+        radial-gradient(circle at 10% 20%, rgba(255,182,193,0.4) 0%, transparent 30%),
+        radial-gradient(circle at 90% 30%, rgba(255,182,193,0.3) 0%, transparent 25%),
+        radial-gradient(circle at 50% 10%, rgba(255,255,255,0.5) 0%, transparent 20%);
+      pointer-events: none;
+    }
+
+    .level-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px;
+      background: linear-gradient(135deg, rgba(255,107,157,0.9) 0%, rgba(155,89,182,0.9) 100%);
+      border-radius: 0 0 24px 24px;
+      position: relative;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+
+    .level-header-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .level-header-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 3px solid white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .level-header-info {
+      color: white;
+    }
+
+    .level-header-name {
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .level-header-stats {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .world-banner {
+      background: linear-gradient(135deg, var(--candy-pink) 0%, #ff8fab 100%);
+      color: white;
+      text-align: center;
+      padding: 12px 24px;
+      margin: 16px;
+      border-radius: 30px;
+      font-weight: bold;
+      font-size: 18px;
+      box-shadow: 0 4px 15px rgba(255,107,157,0.4);
+      position: relative;
+      z-index: 50;
+    }
+
+    .world-banner::before {
+      content: '🍫';
+      margin-right: 8px;
+    }
+
+    .world-banner::after {
+      content: '🍫';
+      margin-left: 8px;
+    }
+
+    .quick-actions-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 0 16px;
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 50;
+    }
+
+    .quick-action-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 12px 16px;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      cursor: pointer;
+      transition: transform 0.2s;
+      border: 2px solid transparent;
+    }
+
+    .quick-action-btn:active {
+      transform: scale(0.95);
+    }
+
+    .quick-action-btn:hover {
+      border-color: var(--candy-pink);
+    }
+
+    .quick-action-icon {
+      font-size: 24px;
+    }
+
+    .quick-action-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #666;
+    }
+
+    .map-container {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 20px;
+      position: relative;
+    }
+
+    .map-world {
+      position: relative;
+      min-height: 6000px;
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    
+    .level-select-screen.enchanted-forest {
+      background: linear-gradient(180deg, #1a2332 0%, #2d3f5f 30%, #3a5f4c 60%, #2d5016 100%);
+    }
+    
+    .level-select-screen.enchanted-forest::before {
+      background: 
+        radial-gradient(circle at 15% 25%, rgba(138,255,138,0.3) 0%, transparent 30%),
+        radial-gradient(circle at 85% 35%, rgba(138,255,138,0.25) 0%, transparent 25%),
+        radial-gradient(circle at 50% 15%, rgba(255,255,255,0.3) 0%, transparent 20%);
+    }
+    
+    .tree {
+      position: absolute;
+      z-index: 2;
+      filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.4));
+    }
+    
+    .tree-trunk {
+      position: absolute;
+      width: 20px;
+      height: 60px;
+      background: #5d4e37;
+      border-radius: 5px;
+    }
+    
+    .tree-leaves {
+      position: absolute;
+      width: 0;
+      height: 0;
+      border-left: 35px solid transparent;
+      border-right: 35px solid transparent;
+      border-bottom: 60px solid #2d5016;
+      top: -50px;
+      left: -25px;
+    }
+    
+    .firefly {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: #ffeb3b;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #ffeb3b;
+      z-index: 3;
+      animation: firefly-glow 2s ease-in-out infinite;
+    }
+    
+    @keyframes firefly-glow {
+      0%, 100% { opacity: 0.3; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-10px); }
+    }
+    
+    .mushroom {
+      position: absolute;
+      z-index: 2;
+      font-size: 40px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+    }
+
+    .decoration {
+      position: absolute;
+      pointer-events: none;
+      z-index: 1;
+    }
+    
+    .emoji-deco {
+      position: absolute;
+      z-index: 3;
+      pointer-events: none;
+    }
+    
+    .emoji-deco img {
+      width: 50px;
+      height: 50px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+    }
+    
+    .emoji-deco.large img {
+      width: 70px;
+      height: 70px;
+    }
+    
+    .emoji-deco.float {
+      animation: float 3s ease-in-out infinite;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    .emoji-deco.spin {
+      animation: spin 5s linear infinite;
+    }
+    
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .mountain {
+      position: absolute;
+      width: 0;
+      height: 0;
+      z-index: 2;
+    }
+
+    .mountain-1 {
+      left: -30px;
+      bottom: 400px;
+      border-left: 80px solid transparent;
+      border-right: 80px solid transparent;
+      border-bottom: 120px solid var(--chocolate);
+    }
+
+    .mountain-1::after {
+      content: '';
+      position: absolute;
+      top: 60px;
+      left: -40px;
+      width: 80px;
+      height: 30px;
+      background: linear-gradient(90deg, #ff6b9d 20%, #ffd93d 40%, #6bcb77 60%, #4d96ff 80%);
+      border-radius: 50%;
+      opacity: 0.6;
+    }
+
+    .mountain-2 {
+      right: -20px;
+      bottom: 600px;
+      border-left: 70px solid transparent;
+      border-right: 70px solid transparent;
+      border-bottom: 100px solid var(--chocolate-light);
+    }
+
+    .mountain-3 {
+      left: 20px;
+      bottom: 900px;
+      border-left: 60px solid transparent;
+      border-right: 60px solid transparent;
+      border-bottom: 90px solid var(--chocolate);
+    }
+
+    .mountain-4 {
+      right: 10px;
+      bottom: 1200px;
+      border-left: 90px solid transparent;
+      border-right: 90px solid transparent;
+      border-bottom: 130px solid var(--chocolate-light);
+    }
+
+    .cloud {
+      position: absolute;
+      background: rgba(255,182,193,0.8);
+      border-radius: 50px;
+      z-index: 3;
+    }
+
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: rgba(255,182,193,0.8);
+      border-radius: 50%;
+    }
+
+    .cloud-1 {
+      width: 80px;
+      height: 30px;
+      top: 50px;
+      left: 10%;
+    }
+
+    .cloud-1::before {
+      width: 40px;
+      height: 40px;
+      top: -20px;
+      left: 10px;
+    }
+
+    .cloud-1::after {
+      width: 50px;
+      height: 50px;
+      top: -25px;
+      left: 30px;
+    }
+
+    .cloud-2 {
+      width: 100px;
+      height: 35px;
+      top: 150px;
+      right: 5%;
+    }
+
+    .cloud-2::before {
+      width: 50px;
+      height: 50px;
+      top: -25px;
+      left: 15px;
+    }
+
+    .cloud-2::after {
+      width: 60px;
+      height: 55px;
+      top: -30px;
+      left: 40px;
+    }
+
+    .cloud-3 {
+      width: 70px;
+      height: 25px;
+      top: 400px;
+      left: 5%;
+    }
+
+    .cloud-3::before {
+      width: 35px;
+      height: 35px;
+      top: -18px;
+      left: 8px;
+    }
+
+    .cloud-3::after {
+      width: 45px;
+      height: 40px;
+      top: -20px;
+      left: 25px;
+    }
+
+
+    .character {
+      position: absolute;
+      z-index: 20;
+      font-size: 60px;
+      filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.3));
+    }
+
+    .yeti {
+      right: 10px;
+      bottom: 800px;
+      font-size: 80px;
+      animation: wave 2s ease-in-out infinite;
+    }
+
+    @keyframes wave {
+      0%, 100% { transform: rotate(-5deg); }
+      50% { transform: rotate(5deg); }
+    }
+
+    .candy-girl {
+      left: 10px;
+      bottom: 200px;
+      font-size: 50px;
+    }
+
+
+    .sprinkle {
+      position: absolute;
+      width: 8px;
+      height: 20px;
+      border-radius: 4px;
+      z-index: 1;
+    }
+
+
+    .level-path {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      background: repeating-linear-gradient(
+        0deg,
+        #f4d03f 0px,
+        #f4d03f 10px,
+        #e67e22 10px,
+        #e67e22 20px
+      );
+      border-radius: 20px;
+      z-index: 5;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .level-node {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .level-node:hover:not(.locked) {
+      transform: translateX(-50%) scale(1.1);
+    }
+
+    .level-node:active:not(.locked) {
+      transform: translateX(-50%) scale(0.95);
+    }
+
+    .level-circle {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: bold;
+      color: white;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3), inset 0 -4px 0 rgba(0,0,0,0.2);
+      border: 4px solid white;
+      position: relative;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    }
+
+
+    .level-circle.locked {
+      background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    .level-circle.available {
+      background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+    }
+
+    .level-circle.current {
+      background: linear-gradient(135deg, var(--candy-pink) 0%, #ff4081 100%);
+      animation: currentPulse 2s infinite;
+      border-color: #fff;
+      box-shadow: 0 0 0 4px rgba(255,107,157,0.4), 0 6px 20px rgba(0,0,0,0.3), inset 0 -4px 0 rgba(0,0,0,0.2);
+    }
+
+    @keyframes currentPulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(255,107,157,0.4), 0 6px 20px rgba(0,0,0,0.3), inset 0 -4px 0 rgba(0,0,0,0.2); }
+      50% { box-shadow: 0 0 0 8px rgba(255,107,157,0.2), 0 6px 20px rgba(0,0,0,0.3), inset 0 -4px 0 rgba(0,0,0,0.2); }
+    }
+
+    .level-circle.completed {
+      background: linear-gradient(135deg, var(--candy-gold) 0%, #f39c12 100%);
+    }
+
+
+    .level-crown {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+    }
+
+
+    .level-player {
+      position: absolute;
+      top: -35px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 3px solid white;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      animation: playerBounce 1s infinite;
+    }
+
+    @keyframes playerBounce {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-5px); }
+    }
+
+
+    .level-stars {
+      position: absolute;
+      bottom: -25px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 2px;
+      font-size: 16px;
+    }
+
+    .star-empty {
+      opacity: 0.3;
+    }
+
+
+    .owl-pedestal {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .owl-icon {
+      font-size: 30px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+    }
+
+    .owl-base {
+      width: 40px;
+      height: 15px;
+      background: linear-gradient(135deg, #8b7355 0%, #6d5a45 100%);
+      border-radius: 20px 20px 0 0;
+      margin-top: -5px;
+    }
+
+
+    .flag-marker {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9;
+      font-size: 35px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+    }
+
+
+    .node-left { left: 25% !important; }
+    .node-right { left: 75% !important; }
+    .node-center { left: 50% !important; }
+
+
+    .game-hud {
+      background: linear-gradient(135deg, var(--candy-pink) 0%, var(--candy-purple) 100%);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      color: white;
+      box-shadow: 0 4px 15px rgba(255,107,157,0.3);
+    }
+
+    .game-hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .game-level {
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .game-score-section {
+      margin-bottom: 12px;
+    }
+
+    .game-score-label {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .game-score-bar {
+      height: 12px;
+      background: rgba(255,255,255,0.3);
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .game-score-fill {
+      height: 100%;
+      background: var(--success);
+      border-radius: 6px;
+      transition: width 0.3s;
+    }
+
+    .game-stats {
+      display: flex;
+      justify-content: space-around;
+      gap: 16px;
+    }
+
+    .game-stat {
+      text-align: center;
+    }
+
+    .game-stat-value {
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    .game-stat-label {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+
+    .boosters-bar {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin: 12px 0;
+    }
+
+    .booster-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 16px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s;
+      min-width: 70px;
+      border: 2px solid transparent;
+    }
+
+    .dark-mode .booster-btn {
+      background: #374151;
+    }
+
+    .booster-btn.active {
+      border-color: var(--warning);
+      background: rgba(251, 191, 36, 0.2);
+    }
+
+    .booster-btn.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .booster-btn:active:not(.disabled) {
+      transform: scale(0.95);
+    }
+
+    .booster-icon {
+      font-size: 28px;
+    }
+
+    .booster-count {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--candy-pink);
+    }
+
+
+    .upgrade-moves-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      border-radius: 25px;
+      box-shadow: 0 4px 15px rgba(251, 191, 36, 0.4);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      border: 2px solid #fff;
+      color: white;
+      font-weight: bold;
+      font-size: 14px;
+      margin: 8px auto;
+      animation: pulse-gold 2s infinite;
+    }
+
+    .upgrade-moves-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(251, 191, 36, 0.5);
+    }
+
+    .upgrade-moves-btn:active {
+      transform: scale(0.95);
+    }
+
+    .upgrade-moves-btn.disabled {
+      background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+      box-shadow: none;
+      cursor: not-allowed;
+      animation: none;
+    }
+
+    @keyframes pulse-gold {
+      0%, 100% { box-shadow: 0 4px 15px rgba(251, 191, 36, 0.4); }
+      50% { box-shadow: 0 4px 25px rgba(251, 191, 36, 0.7); }
+    }
+
+    .bonus-moves-badge {
+      background: var(--success);
+      color: white;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      margin-left: 8px;
+    }
+
+
+    .booster-banner {
+      position: fixed;
+      top: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--warning);
+      color: #1f2937;
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-weight: bold;
+      z-index: 1000;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      animation: slideDown 0.3s ease-out;
+    }
+
+    @keyframes slideDown {
+      from { transform: translateX(-50%) translateY(-50px); opacity: 0; }
+      to { transform: translateX(-50%) translateY(0); opacity: 1; }
+    }
+
+
+    .game-grid-container {
+      display: flex;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(8, var(--cell-size));
+      grid-template-rows: repeat(8, var(--cell-size));
+      gap: 4px;
+      background: linear-gradient(135deg, rgba(155,89,182,0.2) 0%, rgba(255,107,157,0.2) 100%);
+      padding: 8px;
+      border-radius: 16px;
+      border: 3px solid rgba(255,107,157,0.3);
+    }
+
+    .candy-cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(var(--cell-size) * 0.7);
+      background: white;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .dark-mode .candy-cell {
+      background: #4b5563;
+    }
+
+    .candy-cell.selected {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 3px var(--candy-pink);
+      z-index: 10;
+    }
+
+    .candy-cell.matching {
+      animation: matchAnim 0.4s ease-out forwards;
+    }
+
+    @keyframes matchAnim {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.3) rotate(10deg); }
+      100% { transform: scale(0); opacity: 0; }
+    }
+
+    .candy-cell.falling {
+      animation: fallAnim 0.3s ease-out;
+    }
+
+    @keyframes fallAnim {
+      from { transform: translateY(-50px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5000;
+      padding: 20px;
+    }
+
+    .modal {
+      background: white;
+      border-radius: 24px;
+      padding: 30px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      animation: modalIn 0.3s ease-out;
+      border: 4px solid var(--candy-pink);
+    }
+
+    .dark-mode .modal {
+      background: #374151;
+    }
+
+    @keyframes modalIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-title {
+      font-size: 28px;
+      margin-bottom: 20px;
+      color: var(--candy-pink);
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+
+    .victory-stars {
+      font-size: 48px;
+      margin: 20px 0;
+    }
+
+    .victory-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .victory-stat {
+      background: linear-gradient(135deg, rgba(255,107,157,0.1) 0%, rgba(155,89,182,0.1) 100%);
+      padding: 16px;
+      border-radius: 12px;
+    }
+
+    .victory-stat-value {
+      font-size: 24px;
+      font-weight: bold;
+      color: var(--candy-pink);
+    }
+
+    .victory-stat-label {
+      font-size: 12px;
+      color: #888;
+    }
+
+    .coins-earned {
+      font-size: 32px;
+      color: #f59e0b;
+      margin: 16px 0;
+    }
+
+
+    .shop-items {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .shop-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: white;
+      padding: 16px;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      border: 2px solid transparent;
+      transition: border-color 0.2s;
+    }
+
+    .shop-item:hover {
+      border-color: var(--candy-pink);
+    }
+
+    .dark-mode .shop-item {
+      background: #374151;
+    }
+
+    .shop-item-icon {
+      font-size: 40px;
+    }
+
+    .shop-item-info {
+      flex: 1;
+      text-align: left;
+    }
+
+    .shop-item-name {
+      font-weight: bold;
+      font-size: 18px;
+    }
+
+    .shop-item-desc {
+      font-size: 14px;
+      color: #888;
+    }
+
+    .shop-item-price {
+      font-weight: bold;
+      color: #f59e0b;
+    }
+
+
+    .daily-reward-days {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+
+    .daily-day {
+      width: 60px;
+      padding: 12px 8px;
+      background: #e5e7eb;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .dark-mode .daily-day {
+      background: #4b5563;
+    }
+
+    .daily-day.current {
+      background: linear-gradient(135deg, var(--candy-pink) 0%, var(--candy-purple) 100%);
+      color: white;
+      transform: scale(1.1);
+    }
+
+    .daily-day.claimed {
+      background: var(--success);
+      color: white;
+    }
+
+    .daily-day-num {
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .daily-day-reward {
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+
+    .leaderboard-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+    }
+
+    .leaderboard-tab {
+      padding: 10px 20px;
+      border-radius: 20px;
+      border: 2px solid var(--candy-pink);
+      background: transparent;
+      color: var(--candy-pink);
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.3s;
+    }
+
+    .leaderboard-tab.active {
+      background: var(--candy-pink);
+      color: white;
+    }
+
+    .podium-container {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 16px;
+      margin: 30px 0 40px;
+      padding: 0 20px;
+    }
+
+    .podium-place {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      max-width: 120px;
+    }
+
+    .podium-avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 3px solid;
+      margin-bottom: 8px;
+      object-fit: cover;
+    }
+
+    .podium-place.first .podium-avatar {
+      width: 80px;
+      height: 80px;
+      border-color: #ffd700;
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    }
+
+    .podium-place.second .podium-avatar {
+      border-color: #c0c0c0;
+    }
+
+    .podium-place.third .podium-avatar {
+      border-color: #cd7f32;
+    }
+
+    .podium-name {
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .podium-score {
+      font-size: 12px;
+      color: var(--candy-pink);
+      margin-bottom: 8px;
+    }
+
+    .podium-base {
+      width: 100%;
+      border-radius: 8px 8px 0 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 24px;
+    }
+
+    .podium-place.first .podium-base {
+      background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+      height: 120px;
+      box-shadow: 0 -4px 20px rgba(255, 215, 0, 0.4);
+    }
+
+    .podium-place.second .podium-base {
+      background: linear-gradient(135deg, #c0c0c0 0%, #e8e8e8 100%);
+      height: 90px;
+      box-shadow: 0 -4px 15px rgba(192, 192, 192, 0.4);
+    }
+
+    .podium-place.third .podium-base {
+      background: linear-gradient(135deg, #cd7f32 0%, #e8a170 100%);
+      height: 70px;
+      box-shadow: 0 -4px 15px rgba(205, 127, 50, 0.4);
+    }
+
+    .leaderboard-list {
+      margin: 20px 0;
+    }
+
+    .leaderboard-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: white;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .dark-mode .leaderboard-item {
+      background: #374151;
+    }
+
+    .leaderboard-item.top-3 {
+      border-left: 4px solid var(--candy-gold);
+    }
+
+    .leaderboard-rank {
+      font-size: 24px;
+      font-weight: bold;
+      width: 40px;
+      text-align: center;
+    }
+
+    .leaderboard-info {
+      flex: 1;
+    }
+
+    .leaderboard-name {
+      font-weight: bold;
+    }
+
+    .leaderboard-level {
+      font-size: 14px;
+      color: #888;
+    }
+
+    .leaderboard-score {
+      font-weight: bold;
+      color: var(--candy-pink);
+    }
+
+
+    .settings-section {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .dark-mode .settings-section {
+      background: #374151;
+    }
+
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .dark-mode .settings-row {
+      border-color: #4b5563;
+    }
+
+    .settings-row:last-child {
+      border-bottom: none;
+    }
+
+    .toggle {
+      width: 50px;
+      height: 28px;
+      background: #ccc;
+      border-radius: 14px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .toggle.active {
+      background: var(--candy-pink);
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      background: white;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: left 0.3s;
+    }
+
+    .toggle.active::after {
+      left: 24px;
+    }
+
+
+    .input {
+      width: 100%;
+      padding: 14px 18px;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    .input:focus {
+      border-color: var(--candy-pink);
+    }
+
+    .dark-mode .input {
+      background: #4b5563;
+      border-color: #6b7280;
+      color: white;
+    }
+
+
+    .pin-inputs {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .pin-digit {
+      width: 50px;
+      height: 60px;
+      font-size: 24px;
+      text-align: center;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      outline: none;
+    }
+
+    .pin-digit:focus {
+      border-color: var(--candy-pink);
+    }
+
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, var(--candy-pink) 0%, var(--candy-purple) 100%);
+      color: white;
+      padding: 16px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, var(--candy-pink) 0%, var(--candy-purple) 100%);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 30px;
+      z-index: 9999;
+      animation: toastIn 0.3s ease-out;
+      box-shadow: 0 4px 15px rgba(255,107,157,0.4);
+    }
+
+    @keyframes toastIn {
+      from { transform: translateX(-50%) translateY(20px); opacity: 0; }
+      to { transform: translateX(-50%) translateY(0); opacity: 1; }
+    }
+
+
+    .achievements-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .achievement-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .dark-mode .achievement-item {
+      background: #374151;
+    }
+
+    .achievement-item.locked {
+      opacity: 0.5;
+    }
+
+    .achievement-icon {
+      font-size: 36px;
+    }
+
+    .achievement-info {
+      flex: 1;
+      text-align: left;
+    }
+
+    .achievement-name {
+      font-weight: bold;
+    }
+
+    .achievement-desc {
+      font-size: 14px;
+      color: #888;
+    }
+
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255,107,157,0.4);
+      border-radius: 3px;
+    }
+
+
+    .combo-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 48px;
+      font-weight: bold;
+      color: var(--candy-pink);
+      text-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+      z-index: 2000;
+      animation: comboAnim 0.8s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes comboAnim {
+      0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+      50% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .shake {
+      animation: shake 0.3s ease-in-out;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    const CANDIES = ['🍬', '🍭', '🍫', '🍩', '🍪', '🎂'];
+    const GRID_SIZE = 8;
+    
+    const AVATARS = [
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Boy.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Girl.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Smilies/Crying%20Cat.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Smilies/Enraged%20Face.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Detective.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Man%20Vampire.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Man%20Supervillain.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/People/Person%20Juggling.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Butterfly.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Dog%20Face.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Frog.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Fox.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Monkey%20Face.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Orangutan.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Panda.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Raccoon.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Snake.png",
+      "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Tiger%20Face.png"
+    ];
+
+    const LEVELS = [];
+    for (let i = 1; i <= 60; i++) {
+      let target, moves;
+      if (i <= 10) {
+        target = 500 + (i - 1) * 100;
+        moves = 30;
+      } else if (i <= 20) {
+        target = 2000 + (i - 11) * 150;
+        moves = 25;
+      } else if (i <= 30) {
+        target = 4000 + (i - 21) * 200;
+        moves = 20;
+      } else if (i <= 40) {
+        target = 6000 + (i - 31) * 250;
+        moves = 18;
+      } else if (i <= 50) {
+        target = 9000 + (i - 41) * 300;
+        moves = 16;
+      } else {
+        target = 12000 + (i - 51) * 400;
+        moves = 15;
+      }
+      LEVELS.push({ level: i, target, moves });
+    }
+
+    const ACHIEVEMENTS = [
+      { id: 'first-win', name: 'Premier Niveau', desc: 'Terminer le niveau 1', icon: '🎯' },
+      { id: 'combo-3', name: 'Combo x3', desc: 'Faire un combo x3', icon: '🔥' },
+      { id: 'combo-5', name: 'Maître du Combo', desc: 'Faire un combo x5', icon: '💥' },
+      { id: 'perfect-10', name: 'Perfection', desc: '3 étoiles sur 10 niveaux', icon: '⭐' },
+      { id: 'rich', name: 'Millionnaire', desc: 'Atteindre 1000 pièces', icon: '💰' },
+      { id: 'collector', name: 'Collectionneur', desc: 'Acheter tous les boosters', icon: '🛒' },
+      { id: 'level-10', name: 'Vétéran', desc: 'Atteindre le niveau 10', icon: '🏆' },
+      { id: 'level-30', name: 'Légende', desc: 'Terminer tous les niveaux', icon: '👑' },
+    ];
+
+    const DAILY_REWARD_TYPES = [
+      { type: 'coins', amount: 50, icon: '💰', name: '50 Pièces' },
+      { type: 'coins', amount: 100, icon: '💰', name: '100 Pièces' },
+      { type: 'coins', amount: 150, icon: '💰', name: '150 Pièces' },
+      { type: 'coins', amount: 200, icon: '💰', name: '200 Pièces' },
+      { type: 'coins', amount: 300, icon: '💰', name: '300 Pièces' },
+      { type: 'hammer', amount: 1, icon: '🔨', name: '1 Marteau' },
+      { type: 'hammer', amount: 2, icon: '🔨', name: '2 Marteaux' },
+      { type: 'bomb', amount: 1, icon: '💣', name: '1 Bombe' },
+      { type: 'bomb', amount: 2, icon: '💣', name: '2 Bombes' },
+      { type: 'rainbow', amount: 1, icon: '🌈', name: '1 Arc-en-ciel' },
+      { type: 'mystery', amount: 0, icon: '🎁', name: 'Coffre Mystère' }
+    ];
+    
+
+    function generateWeeklyRewards() {
+      const weekNumber = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000));
+      const seed = weekNumber;
+      const rewards = [];
+      
+
+      function seededRandom(s) {
+        const x = Math.sin(s) * 10000;
+        return x - Math.floor(x);
+      }
+      
+      for (let day = 0; day < 7; day++) {
+        const randomIndex = Math.floor(seededRandom(seed + day * 13.37) * DAILY_REWARD_TYPES.length);
+        rewards.push({ ...DAILY_REWARD_TYPES[randomIndex], day: day + 1 });
+      }
+      
+
+      const bigRewards = [
+        { type: 'coins', amount: 500, icon: '💎', name: '500 Pièces!' },
+        { type: 'rainbow', amount: 2, icon: '🌈', name: '2 Arc-en-ciel!' },
+        { type: 'mystery', amount: 0, icon: '🎁', name: 'Mega Coffre!' }
+      ];
+      const bigIndex = Math.floor(seededRandom(seed + 777) * bigRewards.length);
+      rewards[6] = { ...bigRewards[bigIndex], day: 7 };
+      
+      return rewards;
+    }
+    
+    function getWeeklyRewards() {
+      return generateWeeklyRewards();
+    }
+
+
+    const LEVEL_POSITIONS = [];
+    for (let i = 0; i < 60; i++) {
+      const row = Math.floor(i / 3);
+      const posInRow = i % 3;
+      const isEvenRow = row % 2 === 0;
+      
+      let xPos;
+      if (posInRow === 0) xPos = isEvenRow ? 'left' : 'right';
+      else if (posInRow === 1) xPos = 'center';
+      else xPos = isEvenRow ? 'right' : 'left';
+      
+      LEVEL_POSITIONS.push({
+        level: i + 1,
+        x: xPos,
+        y: 5700 - (i * 95)  
+      });
+    }
+
+
+    let state = {
+      screen: 'splash',
+      profiles: [],
+      currentProfile: null,
+      settings: { sound: true, darkMode: false },
+      grid: [],
+      score: 0,
+      moves: 0,
+      targetScore: 0,
+      currentLevel: 1,
+      timeElapsed: 0,
+      maxComboInGame: 0,
+      currentCombo: 0,
+      selectedCell: null,
+      activeBooster: null,
+      isAnimating: false,
+      gameTimer: null,
+      showDailyReward: false,
+      newProfileData: { name: '', avatar: AVATARS[0], protected: false, pin: '' },
+      pinInput: '',
+      pendingAction: null,
+      mapScrollPosition: 0
+    };
+
+    let audioContext = null;
+
+
+    function initAudio() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioContext = new AudioContext();
+      
+      const buffer = audioContext.createBuffer(1, 1, 22050);
+      const source = audioContext.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audioContext.destination);
+      source.start(0);
+      
+      state.screen = 'profile-select';
+      loadData();
+      render();
+    }
+
+    function playSound(frequency, duration, type = 'sine') {
+      if (!audioContext || !state.settings.sound) return;
+      try {
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.value = frequency;
+        oscillator.type = type;
+        
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+        
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + duration);
+      } catch (e) {}
+    }
+
+    const sounds = {
+      match: () => { playSound(523.25, 0.1); vibrate(50); },
+      combo: () => { playSound(659.25, 0.15); vibrate(100); },
+      victory: () => { playSound(523.25, 0.2); setTimeout(() => playSound(659.25, 0.2), 150); setTimeout(() => playSound(783.99, 0.3), 300); vibrate([100, 50, 100, 50, 200]); },
+      click: () => { playSound(440, 0.05); vibrate(30); },
+      error: () => { playSound(200, 0.2, 'sawtooth'); vibrate([50, 50, 50]); },
+      coin: () => { playSound(880, 0.1); vibrate(80); }
+    };
+
+
+    function vibrate(pattern) {
+      if (navigator.vibrate) {
+        navigator.vibrate(pattern);
+      }
+    }
+
+
+    function loadData() {
+      try {
+        const profiles = localStorage.getItem('candycrush-profiles');
+        state.profiles = profiles ? JSON.parse(profiles) : [];
+        
+        const settings = localStorage.getItem('candycrush-settings');
+        state.settings = settings ? JSON.parse(settings) : { sound: true, darkMode: false };
+        
+        const currentId = localStorage.getItem('candycrush-current-profile');
+        if (currentId) {
+          state.currentProfile = state.profiles.find(p => p.id === currentId) || null;
+        }
+        
+        applyDarkMode();
+      } catch (e) {
+        console.error('Error loading data:', e);
+      }
+    }
+
+    function saveProfiles() {
+      localStorage.setItem('candycrush-profiles', JSON.stringify(state.profiles));
+    }
+
+    function saveSettings() {
+      localStorage.setItem('candycrush-settings', JSON.stringify(state.settings));
+    }
+
+    function saveCurrentProfile() {
+      if (state.currentProfile) {
+        localStorage.setItem('candycrush-current-profile', state.currentProfile.id);
+        const idx = state.profiles.findIndex(p => p.id === state.currentProfile.id);
+        if (idx >= 0) {
+          state.profiles[idx] = state.currentProfile;
+        }
+        saveProfiles();
+      }
+    }
+
+    function getLeaderboard() {
+      try {
+        const data = localStorage.getItem('candycrush-global-leaderboard');
+        return data ? JSON.parse(data) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function addToLeaderboard(profileId, name, score, level, combo) {
+      const leaderboard = getLeaderboard();
+      
+
+      const filtered = leaderboard.filter(entry => entry.profileId !== profileId);
+      
+
+      filtered.push({ 
+        profileId, 
+        name, 
+        highestLevel: level,
+        bestScore: score, 
+        bestCombo: combo,
+        date: Date.now() 
+      });
+      
+      localStorage.setItem('candycrush-global-leaderboard', JSON.stringify(filtered));
+    }
+    
+    function removeFromLeaderboard(profileId) {
+      const leaderboard = getLeaderboard();
+      const filtered = leaderboard.filter(entry => entry.profileId !== profileId);
+      localStorage.setItem('candycrush-global-leaderboard', JSON.stringify(filtered));
+    }
+    
+    function getTopByLevel() {
+      const leaderboard = getLeaderboard();
+      const sorted = leaderboard.sort((a, b) => {
+        if (b.highestLevel !== a.highestLevel) {
+          return b.highestLevel - a.highestLevel;
+        }
+        return b.bestScore - a.bestScore;
+      });
+      return sorted.slice(0, 10);
+    }
+    
+    function getTopByCombo() {
+      const leaderboard = getLeaderboard();
+      const sorted = leaderboard.sort((a, b) => {
+        if (b.bestCombo !== a.bestCombo) {
+          return b.bestCombo - a.bestCombo;
+        }
+        return b.highestLevel - a.highestLevel;
+      });
+      return sorted.slice(0, 10);
+    }
+    
+    function getTopByScore() {
+      const leaderboard = getLeaderboard();
+      const sorted = leaderboard.sort((a, b) => b.bestScore - a.bestScore);
+      return sorted.slice(0, 10);
+    }
+
+
+    function createProfile() {
+      const name = state.newProfileData.name.trim();
+      
+
+      if (!name || name.length < 2) {
+        sounds.error();
+        showToast('Le prénom doit contenir au moins 2 caractères !');
+        return;
+      }
+      
+      const profile = {
+        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+        name: name,
+        avatar: state.newProfileData.avatar,
+        protected: state.newProfileData.protected,
+        pin: state.newProfileData.protected ? hashPin(state.newProfileData.pin) : '',
+        coins: 100,
+        level: 1,
+        stars: new Array(60).fill(0),
+        scores: new Array(60).fill(0),
+        bestCombo: 0,
+        boosters: { hammer: 1, bomb: 0, rainbow: 0 },
+        bonusMoves: 0,
+        achievements: [],
+        lastDailyReward: 0,
+        dailyStreak: 0
+      };
+      
+      state.profiles.push(profile);
+      saveProfiles();
+      
+
+      addToLeaderboard(profile.id, profile.name, 0, 1, 0);
+      
+      selectProfile(profile.id);
+    }
+
+    function selectProfile(id) {
+      state.currentProfile = state.profiles.find(p => p.id === id);
+      if (state.currentProfile) {
+        saveCurrentProfile();
+        checkDailyReward();
+        state.screen = 'level-select';
+        render();
+      }
+    }
+
+    function deleteProfile(id) {
+      const profile = state.profiles.find(p => p.id === id);
+      if (profile && profile.protected) {
+        state.pendingAction = { type: 'delete-profile', id };
+        state.screen = 'pin-verify';
+        render();
+        return;
+      }
+      confirmDeleteProfile(id);
+    }
+
+    function confirmDeleteProfile(id) {
+      removeFromLeaderboard(id);
+      
+      state.profiles = state.profiles.filter(p => p.id !== id);
+      if (state.currentProfile && state.currentProfile.id === id) {
+        state.currentProfile = null;
+        localStorage.removeItem('candycrush-current-profile');
+      }
+      saveProfiles();
+      state.pendingAction = null;
+      state.screen = 'profile-select';
+      render();
+    }
+
+    function hashPin(pin) {
+      let hash = 0;
+      for (let i = 0; i < pin.length; i++) {
+        const char = pin.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash;
+      }
+      return hash.toString();
+    }
+
+    function verifyPin(inputPin) {
+      if (!state.pendingAction) return;
+      
+      const profile = state.pendingAction.type === 'delete-profile' 
+        ? state.profiles.find(p => p.id === state.pendingAction.id)
+        : state.currentProfile;
+        
+      if (profile && hashPin(inputPin) === profile.pin) {
+        if (state.pendingAction.type === 'delete-profile') {
+          confirmDeleteProfile(state.pendingAction.id);
+        } else if (state.pendingAction.type === 'reset-progress') {
+          confirmResetProgress();
+        }
+      } else {
+        sounds.error();
+        showToast('Code PIN incorrect !');
+      }
+    }
+
+    function confirmResetProgress() {
+      if (state.currentProfile) {
+        state.currentProfile.level = 1;
+        state.currentProfile.stars = new Array(60).fill(0);
+        state.currentProfile.scores = new Array(60).fill(0);
+        state.currentProfile.bestCombo = 0;
+        
+        addToLeaderboard(
+          state.currentProfile.id,
+          state.currentProfile.name,
+          0,
+          1,
+          0
+        );
+        
+        saveCurrentProfile();
+        showToast('Progression réinitialisée !');
+      }
+      state.pendingAction = null;
+      state.screen = 'settings';
+      render();
+    }
+
+    function checkDailyReward() {
+      if (!state.currentProfile) return;
+      
+      const today = new Date().toDateString();
+      const lastReward = new Date(state.currentProfile.lastDailyReward).toDateString();
+      
+      if (today !== lastReward) {
+        state.showDailyReward = true;
+      }
+    }
+
+    function claimDailyReward() {
+      if (!state.currentProfile) return;
+      
+      const today = new Date().toDateString();
+      const yesterday = new Date(Date.now() - 86400000).toDateString();
+      const lastReward = new Date(state.currentProfile.lastDailyReward).toDateString();
+      
+
+      if (lastReward === yesterday) {
+        state.currentProfile.dailyStreak++;
+      } else if (lastReward !== today) {
+        state.currentProfile.dailyStreak = 1;
+      }
+      
+
+      const dayIndex = ((state.currentProfile.dailyStreak - 1) % 7);
+      const weeklyRewards = getWeeklyRewards();
+      const reward = weeklyRewards[dayIndex];
+      
+
+      if (reward.type === 'coins') {
+        state.currentProfile.coins += reward.amount;
+      } else if (reward.type === 'hammer') {
+        state.currentProfile.boosters.hammer += reward.amount;
+      } else if (reward.type === 'bomb') {
+        state.currentProfile.boosters.bomb += reward.amount;
+      } else if (reward.type === 'rainbow') {
+        state.currentProfile.boosters.rainbow += reward.amount;
+      } else if (reward.type === 'mystery') {
+        const mysteryCoins = Math.floor(Math.random() * 200) + 100;
+        const mysteryBooster = Math.random();
+        state.currentProfile.coins += mysteryCoins;
+        if (mysteryBooster < 0.33) {
+          state.currentProfile.boosters.hammer += 1;
+        } else if (mysteryBooster < 0.66) {
+          state.currentProfile.boosters.bomb += 1;
+        } else {
+          state.currentProfile.boosters.rainbow += 1;
+        }
+        showToast(`Coffre Mystère: +${mysteryCoins} 💰 + 1 booster! 🎁`);
+      }
+      
+      state.currentProfile.lastDailyReward = Date.now();
+      state.showDailyReward = false;
+      saveCurrentProfile();
+      sounds.coin();
+      vibrate([100, 50, 100]);
+      
+      if (reward.type !== 'mystery') {
+        showToast(`${reward.icon} ${reward.name} récupéré! 🎁`);
+      }
+      render();
+    }
+
+    function startLevel(levelNum) {
+      const levelData = LEVELS[levelNum - 1];
+      if (!levelData) return;
+      
+      state.currentLevel = levelNum;
+      state.targetScore = levelData.target;
+      state.moves = levelData.moves + (state.currentProfile.bonusMoves || 0);
+      state.score = 0;
+      state.timeElapsed = 0;
+      state.maxComboInGame = 0;
+      state.currentCombo = 0;
+      state.selectedCell = null;
+      state.activeBooster = null;
+      state.isAnimating = false;
+      
+      initGrid();
+      state.screen = 'game';
+      
+      if (state.gameTimer) clearInterval(state.gameTimer);
+      state.gameTimer = setInterval(() => {
+        state.timeElapsed++;
+        renderGameHUD();
+      }, 1000);
+      
+      sounds.click();
+      render();
+    }
+
+    function initGrid() {
+      state.grid = [];
+      for (let row = 0; row < GRID_SIZE; row++) {
+        state.grid[row] = [];
+        for (let col = 0; col < GRID_SIZE; col++) {
+          state.grid[row][col] = getRandomCandy(row, col);
+        }
+      }
+      
+      while (findMatches().length > 0) {
+        for (let row = 0; row < GRID_SIZE; row++) {
+          for (let col = 0; col < GRID_SIZE; col++) {
+            state.grid[row][col] = getRandomCandy(row, col);
+          }
+        }
+      }
+    }
+
+    function getRandomCandy(row = -1, col = -1) {
+      const available = [...CANDIES];
+      
+      if (row >= 0 && col >= 0) {
+        if (col >= 2 && state.grid[row][col-1] === state.grid[row][col-2]) {
+          const idx = available.indexOf(state.grid[row][col-1]);
+          if (idx >= 0) available.splice(idx, 1);
+        }
+        if (row >= 2 && state.grid[row-1] && state.grid[row-2] && 
+            state.grid[row-1][col] === state.grid[row-2][col]) {
+          const idx = available.indexOf(state.grid[row-1][col]);
+          if (idx >= 0) available.splice(idx, 1);
+        }
+      }
+      
+      return available[Math.floor(Math.random() * available.length)];
+    }
+
+    function findMatches() {
+      const matches = new Set();
+      
+      for (let row = 0; row < GRID_SIZE; row++) {
+        for (let col = 0; col < GRID_SIZE - 2; col++) {
+          const candy = state.grid[row][col];
+          if (candy && candy === state.grid[row][col + 1] && candy === state.grid[row][col + 2]) {
+            matches.add(`${row}-${col}`);
+            matches.add(`${row}-${col + 1}`);
+            matches.add(`${row}-${col + 2}`);
+            if (col + 3 < GRID_SIZE && candy === state.grid[row][col + 3]) {
+              matches.add(`${row}-${col + 3}`);
+              if (col + 4 < GRID_SIZE && candy === state.grid[row][col + 4]) {
+                matches.add(`${row}-${col + 4}`);
+              }
+            }
+          }
+        }
+      }
+      
+      for (let row = 0; row < GRID_SIZE - 2; row++) {
+        for (let col = 0; col < GRID_SIZE; col++) {
+          const candy = state.grid[row][col];
+          if (candy && candy === state.grid[row + 1][col] && candy === state.grid[row + 2][col]) {
+            matches.add(`${row}-${col}`);
+            matches.add(`${row + 1}-${col}`);
+            matches.add(`${row + 2}-${col}`);
+            if (row + 3 < GRID_SIZE && candy === state.grid[row + 3][col]) {
+              matches.add(`${row + 3}-${col}`);
+              if (row + 4 < GRID_SIZE && candy === state.grid[row + 4][col]) {
+                matches.add(`${row + 4}-${col}`);
+              }
+            }
+          }
+        }
+      }
+      
+      return Array.from(matches).map(pos => {
+        const [row, col] = pos.split('-').map(Number);
+        return { row, col };
+      });
+    }
+
+    function handleCellClick(row, col) {
+      if (state.isAnimating) return;
+      
+      sounds.click();
+      
+      if (state.activeBooster) {
+        applyBooster(row, col);
+        return;
+      }
+      
+      if (state.selectedCell === null) {
+        state.selectedCell = { row, col };
+        render();
+      } else {
+        const sel = state.selectedCell;
+        const isAdjacent = (Math.abs(sel.row - row) === 1 && sel.col === col) ||
+                          (Math.abs(sel.col - col) === 1 && sel.row === row);
+        
+        if (isAdjacent) {
+          trySwap(sel.row, sel.col, row, col);
+        }
+        
+        state.selectedCell = null;
+        render();
+      }
+    }
+
+    async function trySwap(r1, c1, r2, c2) {
+      state.isAnimating = true;
+      
+      const temp = state.grid[r1][c1];
+      state.grid[r1][c1] = state.grid[r2][c2];
+      state.grid[r2][c2] = temp;
+      
+      render();
+      await delay(150);
+      
+      const matches = findMatches();
+      
+      if (matches.length > 0) {
+        state.moves--;
+        state.currentCombo = 0;
+        await processMatches();
+      } else {
+        state.grid[r2][c2] = state.grid[r1][c1];
+        state.grid[r1][c1] = temp;
+        sounds.error();
+        
+        const cells = document.querySelectorAll('.candy-cell');
+        cells.forEach(cell => cell.classList.add('shake'));
+        setTimeout(() => cells.forEach(cell => cell.classList.remove('shake')), 300);
+      }
+      
+      state.isAnimating = false;
+      render();
+      checkGameEnd();
+    }
+
+    async function processMatches() {
+      let matches = findMatches();
+      
+      while (matches.length > 0) {
+        state.currentCombo++;
+        if (state.currentCombo > state.maxComboInGame) {
+          state.maxComboInGame = state.currentCombo;
+        }
+        
+        const basePoints = matches.length * 10;
+        const comboMultiplier = Math.min(state.currentCombo, 5);
+        const points = basePoints * comboMultiplier;
+        state.score += points;
+        
+        sounds.match();
+        if (state.currentCombo >= 2) {
+          sounds.combo();
+          showComboPopup(state.currentCombo);
+        }
+        
+        matches.forEach(({ row, col }) => {
+          const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+          if (cell) cell.classList.add('matching');
+        });
+        
+        await delay(400);
+        
+        matches.forEach(({ row, col }) => {
+          state.grid[row][col] = null;
+        });
+        
+        render();
+        await delay(100);
+        
+        await applyGravity();
+        
+        matches = findMatches();
+      }
+      
+      renderGameHUD();
+      
+      if (state.score >= state.targetScore) {
+        endLevel('victory');
+      }
+    }
+
+    async function applyGravity() {
+      let hasFallen = false;
+      
+      for (let col = 0; col < GRID_SIZE; col++) {
+        let emptyRow = GRID_SIZE - 1;
+        
+        for (let row = GRID_SIZE - 1; row >= 0; row--) {
+          if (state.grid[row][col] !== null) {
+            if (row !== emptyRow) {
+              state.grid[emptyRow][col] = state.grid[row][col];
+              state.grid[row][col] = null;
+              hasFallen = true;
+            }
+            emptyRow--;
+          }
+        }
+        
+        for (let row = emptyRow; row >= 0; row--) {
+          state.grid[row][col] = getRandomCandy();
+          hasFallen = true;
+        }
+      }
+      
+      if (hasFallen) {
+        render();
+        await delay(300);
+      }
+    }
+
+    function applyBooster(row, col) {
+      const boosterType = state.activeBooster;
+      if (!state.currentProfile.boosters[boosterType] || state.currentProfile.boosters[boosterType] <= 0) {
+        showToast('Vous n\'avez pas ce booster !');
+        return;
+      }
+      
+      state.currentProfile.boosters[boosterType]--;
+      saveCurrentProfile();
+      
+      state.isAnimating = true;
+      
+      if (boosterType === 'hammer') {
+        state.grid[row][col] = null;
+        state.score += 30;
+        sounds.match();
+      } else if (boosterType === 'bomb') {
+        for (let r = Math.max(0, row - 1); r <= Math.min(GRID_SIZE - 1, row + 1); r++) {
+          for (let c = Math.max(0, col - 1); c <= Math.min(GRID_SIZE - 1, col + 1); c++) {
+            if (state.grid[r][c]) {
+              state.score += 25;
+              state.grid[r][c] = null;
+            }
+          }
+        }
+        sounds.combo();
+      } else if (boosterType === 'rainbow') {
+        const targetCandy = state.grid[row][col];
+        if (targetCandy) {
+          let count = 0;
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              if (state.grid[r][c] === targetCandy) {
+                state.grid[r][c] = null;
+                count++;
+              }
+            }
+          }
+          state.score += count * 50;
+          sounds.combo();
+        }
+      }
+      
+      state.activeBooster = null;
+      render();
+      
+      setTimeout(async () => {
+        await applyGravity();
+        await processMatches();
+        state.isAnimating = false;
+        render();
+        checkGameEnd();
+      }, 300);
+    }
+
+    function activateBooster(type) {
+      if (!state.currentProfile.boosters[type] || state.currentProfile.boosters[type] <= 0) {
+        showToast('Achetez ce booster dans la boutique !');
+        sounds.error();
+        return;
+      }
+      
+      if (state.activeBooster === type) {
+        state.activeBooster = null;
+      } else {
+        state.activeBooster = type;
+      }
+      sounds.click();
+      render();
+    }
+
+    function checkGameEnd() {
+      if (state.score >= state.targetScore) {
+        endLevel('victory');
+      } else if (state.moves <= 0) {
+        endLevel('defeat');
+      }
+    }
+
+    function endLevel(result) {
+      if (state.gameTimer) {
+        clearInterval(state.gameTimer);
+        state.gameTimer = null;
+      }
+      
+      if (result === 'victory') {
+        sounds.victory();
+        
+        const levelIdx = state.currentLevel - 1;
+        const isFirstTime = (state.currentProfile.stars[levelIdx] || 0) === 0;
+        
+        let coinsEarned;
+        if (isFirstTime) {
+          coinsEarned = 50 + Math.floor(Math.random() * 51); 
+        } else {
+          coinsEarned = 80 + Math.floor(Math.random() * 41);
+        }
+        
+
+        let timeFor3Stars, timeFor2Stars;
+        
+        if (state.currentLevel <= 10) {
+          timeFor3Stars = 30;   
+          timeFor2Stars = 60;   
+        } else if (state.currentLevel <= 20) {
+          timeFor3Stars = 45;   
+          timeFor2Stars = 90;   
+        } else if (state.currentLevel <= 30) {
+          timeFor3Stars = 60;   
+          timeFor2Stars = 120;  
+        } else if (state.currentLevel <= 40) {
+          timeFor3Stars = 75;   
+          timeFor2Stars = 150;  
+        } else if (state.currentLevel <= 50) {
+          timeFor3Stars = 90;  
+          timeFor2Stars = 180;  
+        } else {
+          timeFor3Stars = 120;  
+          timeFor2Stars = 240;  
+        }
+        
+        let stars = 1;
+        if (state.timeElapsed < timeFor2Stars) stars = 2;
+        if (state.timeElapsed < timeFor3Stars) stars = 3;
+        
+        if (stars > (state.currentProfile.stars[levelIdx] || 0)) {
+          state.currentProfile.stars[levelIdx] = stars;
+        }
+        if (state.score > (state.currentProfile.scores[levelIdx] || 0)) {
+          state.currentProfile.scores[levelIdx] = state.score;
+        }
+        if (state.maxComboInGame > state.currentProfile.bestCombo) {
+          state.currentProfile.bestCombo = state.maxComboInGame;
+        }
+        if (state.currentLevel >= state.currentProfile.level && state.currentLevel < 60) {
+          state.currentProfile.level = state.currentLevel + 1;
+        }
+        
+        const highestLevel = state.currentProfile.level;
+        const maxScore = Math.max(...state.currentProfile.scores);
+        const bestCombo = state.currentProfile.bestCombo;
+        
+        addToLeaderboard(
+          state.currentProfile.id,
+          state.currentProfile.name,
+          maxScore,
+          highestLevel,
+          bestCombo
+        );
+        state.currentProfile.coins += coinsEarned;
+        
+        saveCurrentProfile();
+        checkAchievements();
+        
+        state.screen = 'victory';
+        state.victoryData = { stars, coinsEarned, isFirstTime, timeFor3Stars, timeFor2Stars };
+      } else {
+        sounds.error();
+        state.screen = 'defeat';
+      }
+      
+      render();
+    }
+
+    function checkAchievements() {
+      if (!state.currentProfile) return;
+      
+      const profile = state.currentProfile;
+      const newAchievements = [];
+      
+      if (!profile.achievements.includes('first-win') && profile.stars[0] > 0) {
+        profile.achievements.push('first-win');
+        newAchievements.push('first-win');
+      }
+      if (!profile.achievements.includes('combo-3') && profile.bestCombo >= 3) {
+        profile.achievements.push('combo-3');
+        newAchievements.push('combo-3');
+      }
+      if (!profile.achievements.includes('combo-5') && profile.bestCombo >= 5) {
+        profile.achievements.push('combo-5');
+        newAchievements.push('combo-5');
+      }
+      if (!profile.achievements.includes('rich') && profile.coins >= 1000) {
+        profile.achievements.push('rich');
+        newAchievements.push('rich');
+      }
+      if (!profile.achievements.includes('level-10') && profile.level > 10) {
+        profile.achievements.push('level-10');
+        newAchievements.push('level-10');
+      }
+      if (!profile.achievements.includes('level-30') && profile.stars.every(s => s > 0)) {
+        profile.achievements.push('level-30');
+        newAchievements.push('level-30');
+      }
+      
+      const threeStar = profile.stars.filter(s => s === 3).length;
+      if (!profile.achievements.includes('perfect-10') && threeStar >= 10) {
+        profile.achievements.push('perfect-10');
+        newAchievements.push('perfect-10');
+      }
+      
+      if (newAchievements.length > 0) {
+        saveCurrentProfile();
+        const achievement = ACHIEVEMENTS.find(a => a.id === newAchievements[0]);
+        if (achievement) {
+          showToast(`🏆 ${achievement.name} débloqué !`);
+        }
+      }
+    }
+
+    function buyBooster(type, price) {
+      if (!state.currentProfile) return;
+      
+      if (state.currentProfile.coins < price) {
+        sounds.error();
+        showToast('Pas assez de pièces !');
+        return;
+      }
+      
+      state.currentProfile.coins -= price;
+      state.currentProfile.boosters[type]++;
+      saveCurrentProfile();
+      sounds.coin();
+      showToast(`${type === 'hammer' ? '🔨' : type === 'bomb' ? '💣' : '🌈'} acheté !`);
+      render();
+    }
+
+    function buyBonusMoves() {
+      if (!state.currentProfile) return;
+      
+      const cost = 200;
+      
+      if (state.currentProfile.coins < cost) {
+        sounds.error();
+        showToast('Pas assez de pièces ! (200 💰 requis)');
+        return;
+      }
+      
+      state.currentProfile.coins -= cost;
+      state.currentProfile.bonusMoves = (state.currentProfile.bonusMoves || 0) + 5;
+      state.moves += 5; 
+      saveCurrentProfile();
+      sounds.coin();
+      vibrate([100, 50, 100, 50, 100]);
+      showToast(`🎯 +5 coups permanents achetés ! (Total: +${state.currentProfile.bonusMoves})`);
+      render();
+    }
+    function delay(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function showToast(message) {
+      const existing = document.querySelector('.toast');
+      if (existing) existing.remove();
+      
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => toast.remove(), 2500);
+    }
+
+    function showComboPopup(combo) {
+      const popup = document.createElement('div');
+      popup.className = 'combo-popup';
+      popup.textContent = `x${combo} COMBO!`;
+      document.body.appendChild(popup);
+      setTimeout(() => popup.remove(), 800);
+    }
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function applyDarkMode() {
+      if (state.settings.darkMode) {
+        document.body.classList.add('dark-mode');
+      } else {
+        document.body.classList.remove('dark-mode');
+      }
+    }
+
+    function toggleDarkMode() {
+      state.settings.darkMode = !state.settings.darkMode;
+      saveSettings();
+      applyDarkMode();
+      render();
+    }
+
+    function toggleSound() {
+      state.settings.sound = !state.settings.sound;
+      saveSettings();
+      render();
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      
+      switch (state.screen) {
+        case 'splash':
+          app.innerHTML = renderSplash();
+          break;
+        case 'profile-select':
+          app.innerHTML = renderProfileSelect();
+          break;
+        case 'create-profile':
+          app.innerHTML = renderCreateProfile();
+          break;
+        case 'pin-verify':
+          app.innerHTML = renderPinVerify();
+          break;
+        case 'level-select':
+          app.innerHTML = renderLevelSelect();
+          break;
+        case 'game':
+          app.innerHTML = renderGame();
+          break;
+        case 'victory':
+          app.innerHTML = renderVictory();
+          break;
+        case 'defeat':
+          app.innerHTML = renderDefeat();
+          break;
+        case 'shop':
+          app.innerHTML = renderShop();
+          break;
+        case 'stats':
+          app.innerHTML = renderStats();
+          break;
+        case 'settings':
+          app.innerHTML = renderSettings();
+          break;
+        case 'achievements':
+          app.innerHTML = renderAchievements();
+          break;
+      }
+      
+      attachEventListeners();
+    }
+
+    function renderSplash() {
+      return `
+        <div class="splash-screen">
+          <div class="splash-title">🍬</div>
+          <div class="splash-subtitle">Candy Crush Ultimate</div>
+          <button class="splash-btn" onclick="initAudio()">🎮 Jouer</button>
+        </div>
+      `;
+    }
+
+    function renderProfileSelect() {
+      return `
+        <div class="screen" style="background: linear-gradient(180deg, #fce4ec 0%, #f8bbd9 100%);">
+          <div class="header">
+            <h1 style="font-size: 24px; color: var(--candy-pink);">🍬 Candy Crush</h1>
+            <button class="btn btn-icon" style="background: var(--candy-pink);" onclick="state.screen='settings'; render();">⚙️</button>
+          </div>
+          
+          <h2 style="text-align: center; margin-bottom: 20px; color: var(--candy-purple);">Choisissez un profil</h2>
+          
+          <div class="profiles-grid">
+            ${state.profiles.map(p => `
+              <div class="profile-card" onclick="selectProfile('${p.id}')">
+                ${p.protected ? '<span class="profile-lock">🔒</span>' : ''}
+                <img src="${p.avatar}" class="profile-avatar" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👤</text></svg>'">
+                <div class="profile-name">${p.name}</div>
+                <div class="profile-level">Niveau ${p.level}</div>
+                <div style="font-size: 12px; margin-top: 4px;">⭐ ${p.stars.reduce((a, b) => a + b, 0)} | 💰 ${p.coins}</div>
+              </div>
+            `).join('')}
+            
+            <div class="profile-card add-new" onclick="state.screen='create-profile'; state.newProfileData={name:'',avatar:AVATARS[0],protected:false,pin:''}; render();">
+              <div style="font-size: 48px; margin: 20px 0;">➕</div>
+              <div class="profile-name">Nouveau profil</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCreateProfile() {
+      return `
+        <div class="screen" style="background: linear-gradient(180deg, #fce4ec 0%, #f8bbd9 100%);">
+          <div class="header">
+            <button class="btn btn-outline" onclick="state.screen='profile-select'; render();">← Retour</button>
+            <h2 style="color: var(--candy-pink);">Nouveau profil</h2>
+            <div style="width: 80px;"></div>
+          </div>
+          
+          <div style="max-width: 400px; margin: 0 auto;">
+            <div style="margin-bottom: 20px;">
+              <label style="display: block; margin-bottom: 8px; font-weight: 600;">Prénom</label>
+              <input type="text" class="input" placeholder="Entrez votre prénom" id="profile-name" value="${state.newProfileData.name}" maxlength="15">
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+              <label style="display: block; margin-bottom: 8px; font-weight: 600;">Avatar</label>
+              <div class="avatars-grid">
+                ${AVATARS.map((avatar, idx) => `
+                  <img src="${avatar}" 
+                       class="avatar-option ${state.newProfileData.avatar === avatar ? 'selected' : ''}"
+                       onclick="state.newProfileData.avatar='${avatar}'; render();"
+                       onerror="this.style.display='none'">
+                `).join('')}
+              </div>
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+              <label style="display: flex; align-items: center; gap: 12px; cursor: pointer;">
+                <div class="toggle ${state.newProfileData.protected ? 'active' : ''}" 
+                     onclick="state.newProfileData.protected = !state.newProfileData.protected; render();"></div>
+                <span style="font-weight: 600;">Protection par code PIN</span>
+              </label>
+            </div>
+            
+            ${state.newProfileData.protected ? `
+              <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">Code PIN (4 chiffres)</label>
+                <input type="password" class="input" placeholder="****" id="profile-pin" 
+                       maxlength="4" pattern="[0-9]*" inputmode="numeric" value="${state.newProfileData.pin}">
+              </div>
+            ` : ''}
+            
+            <button class="btn btn-primary" style="width: 100%;" onclick="
+              state.newProfileData.name = document.getElementById('profile-name').value;
+              ${state.newProfileData.protected ? "state.newProfileData.pin = document.getElementById('profile-pin').value || '';" : ''}
+              if (state.newProfileData.protected && state.newProfileData.pin.length !== 4) {
+                showToast('Le code PIN doit contenir 4 chiffres');
+                return;
+              }
+              createProfile();
+            ">
+              ✨ Créer le profil
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPinVerify() {
+      return `
+        <div class="screen" style="display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #fce4ec 0%, #f8bbd9 100%);">
+          <div style="max-width: 350px; text-align: center;">
+            <h2 style="margin-bottom: 20px; color: var(--candy-pink);">🔒 Entrez le code PIN</h2>
+            
+            <div class="pin-inputs">
+              <input type="password" class="pin-digit" maxlength="1" inputmode="numeric" id="pin1" onkeyup="handlePinInput(event, 1)">
+              <input type="password" class="pin-digit" maxlength="1" inputmode="numeric" id="pin2" onkeyup="handlePinInput(event, 2)">
+              <input type="password" class="pin-digit" maxlength="1" inputmode="numeric" id="pin3" onkeyup="handlePinInput(event, 3)">
+              <input type="password" class="pin-digit" maxlength="1" inputmode="numeric" id="pin4" onkeyup="handlePinInput(event, 4)">
+            </div>
+            
+            <div class="modal-buttons" style="margin-top: 20px;">
+              <button class="btn btn-outline" onclick="state.pendingAction=null; state.screen='profile-select'; render();">Annuler</button>
+              <button class="btn btn-primary" onclick="
+                const pin = document.getElementById('pin1').value + 
+                           document.getElementById('pin2').value +
+                           document.getElementById('pin3').value +
+                           document.getElementById('pin4').value;
+                verifyPin(pin);
+              ">Valider</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function handlePinInput(e, idx) {
+      if (e.target.value.length === 1 && idx < 4) {
+        document.getElementById(`pin${idx + 1}`).focus();
+      }
+    }
+
+    function renderLevelSelect() {
+      const profile = state.currentProfile;
+      if (!profile) return '<div>Erreur: Aucun profil sélectionné</div>';
+      
+      let levelNodes = '';
+      let pathSegments = '';
+      
+      LEVEL_POSITIONS.forEach((pos, idx) => {
+        const levelNum = pos.level;
+        const isLocked = levelNum > profile.level;
+        const stars = profile.stars[idx] || 0;
+        const isCurrent = levelNum === profile.level;
+        const isCompleted = stars > 0;
+        
+        let nodeClass = 'node-center';
+        if (pos.x === 'left') nodeClass = 'node-left';
+        else if (pos.x === 'right') nodeClass = 'node-right';
+        
+        let circleClass = 'locked';
+        if (isCompleted) circleClass = 'completed';
+        else if (isCurrent) circleClass = 'current';
+        else if (!isLocked) circleClass = 'available';
+        
+        levelNodes += `
+          <div class="level-node ${nodeClass}" style="top: ${pos.y}px;" onclick="${isLocked ? '' : `startLevel(${levelNum})`}">
+            <div class="level-circle ${circleClass}">
+              ${isCompleted ? '<span class="level-crown">👑</span>' : ''}
+              ${isCurrent ? `<img src="${profile.avatar}" class="level-player" onerror="this.style.display='none'">` : ''}
+              ${levelNum}
+            </div>
+            <div class="level-stars">
+              ${stars >= 1 ? '⭐' : '<span class="star-empty">⭐</span>'}
+              ${stars >= 2 ? '⭐' : '<span class="star-empty">⭐</span>'}
+              ${stars >= 3 ? '⭐' : '<span class="star-empty">⭐</span>'}
+            </div>
+          </div>
+        `;
+
+        if ((levelNum) % 5 === 0 && levelNum < 30) {
+          const owlY = pos.y - 30;
+          levelNodes += `
+            <div class="owl-pedestal" style="top: ${owlY}px;">
+              <span class="owl-icon">🦉</span>
+              <div class="owl-base"></div>
+            </div>
+          `;
+        }
+        
+
+        if (levelNum === 10 || levelNum === 20 || levelNum === 30) {
+          const flagY = pos.y - 50;
+          levelNodes += `
+            <div class="flag-marker" style="top: ${flagY}px; ${pos.x === 'left' ? 'left: 10% !important;' : pos.x === 'right' ? 'left: 90% !important;' : ''}">
+              🏁
+            </div>
+          `;
+        }
+      });
+
+
+      let sprinkles = '';
+      const sprinkleColors = ['#ff6b9d', '#ffd93d', '#6bcb77', '#4d96ff', '#ff8c42', '#9b59b6'];
+      for (let i = 0; i < 30; i++) {
+        const x = Math.random() * 100;
+        const y = 100 + Math.random() * 1600;
+        const rotation = Math.random() * 360;
+        const color = sprinkleColors[Math.floor(Math.random() * sprinkleColors.length)];
+        sprinkles += `<div class="sprinkle" style="left: ${x}%; top: ${y}px; background: ${color}; transform: rotate(${rotation}deg);"></div>`;
+      }
+      
+
+      let emojiDecorations = '';
+      if (profile.level <= 30) {
+        emojiDecorations += `<div class="emoji-deco float" style="top: 100px; left: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Cloud%20with%20Rain.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 450px; right: 8%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Cloud%20with%20Rain.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 900px; left: 10%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Cloud%20with%20Rain.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 1400px; right: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Cloud%20with%20Rain.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 2000px; left: 8%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Cloud%20with%20Rain.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 2600px; right: 12%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Cloud%20with%20Rain.png"></div>`;
+        
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 50px; right: 15%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 300px; left: 3%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 700px; right: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 1100px; left: 12%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 1600px; right: 10%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 2200px; left: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 2800px; right: 8%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 3200px; left: 10%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        
+        emojiDecorations += `<div class="emoji-deco" style="top: 200px; right: 20%; transform: rotate(45deg);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Comet.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 1200px; left: 70%; transform: rotate(-30deg);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Comet.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 2400px; right: 25%; transform: rotate(60deg);"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Comet.png"></div>`;
+        
+        emojiDecorations += `<div class="emoji-deco large" style="top: 3400px; left: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/House%20with%20Garden.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 2800px; right: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/House%20with%20Garden.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 2200px; left: 8%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Bank.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 1600px; right: 8%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Hotel.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 1000px; left: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Factory.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 500px; right: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Bank.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco large" style="top: 150px; left: 60%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Hotel.png"></div>`;
+        
+        emojiDecorations += `<div class="emoji-deco large float" style="top: 3000px; right: 10%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Desert%20Island.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco large float" style="top: 1800px; left: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Desert%20Island.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 600px; left: 8%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Desert%20Island.png"></div>`;
+        
+        emojiDecorations += `<div class="emoji-deco float" style="top: 400px; left: 80%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Candy.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 1300px; right: 80%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Lollipop.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 2100px; left: 85%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Chocolate%20Bar.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 2700px; right: 85%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Cupcake.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 3300px; left: 82%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Doughnut.png"></div>`;
+        
+      } else {
+
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 50px; left: 8%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 150px; right: 12%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 400px; left: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 700px; right: 8%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 1000px; left: 10%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 1400px; right: 6%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 1800px; left: 12%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 2200px; right: 10%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 2600px; left: 6%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco spin" style="top: 3000px; right: 8%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Glowing%20Star.png"></div>`;
+        
+
+        emojiDecorations += `<div class="emoji-deco" style="top: 3200px; left: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/House%20with%20Garden.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 2400px; right: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/House%20with%20Garden.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 1600px; left: 8%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Hotel.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 800px; right: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Bank.png"></div>`;
+        
+
+        emojiDecorations += `<div class="emoji-deco float" style="top: 500px; left: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Mushroom.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 1200px; right: 8%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Mushroom.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 2000px; left: 6%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Mushroom.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 2800px; right: 5%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Mushroom.png"></div>`;
+        
+
+        emojiDecorations += `<div class="emoji-deco float" style="top: 300px; right: 15%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Butterfly.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 900px; left: 80%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Butterfly.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 1700px; right: 80%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Butterfly.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco float" style="top: 2500px; left: 85%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Butterfly.png"></div>`;
+        
+
+        emojiDecorations += `<div class="emoji-deco" style="top: 600px; right: 3%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Owl.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 1500px; left: 3%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Owl.png"></div>`;
+        emojiDecorations += `<div class="emoji-deco" style="top: 2300px; right: 3%;"><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Owl.png"></div>`;
+      }
+      
+      let dailyModal = '';
+      if (state.showDailyReward) {
+        const weeklyRewards = getWeeklyRewards();
+        const currentDay = (profile.dailyStreak % 7);
+        dailyModal = `
+          <div class="modal-overlay">
+            <div class="modal" style="max-width: 450px;">
+              <div class="modal-title">🎁 Récompense Quotidienne</div>
+              <p style="margin-bottom: 8px;">Jour <strong>${currentDay + 1}</strong> sur 7 de votre série !</p>
+              <p style="font-size: 12px; color: #888; margin-bottom: 16px;">🔥 Série actuelle: ${profile.dailyStreak} jour${profile.dailyStreak > 1 ? 's' : ''}</p>
+              
+              <div class="daily-reward-days" style="gap: 6px;">
+                ${weeklyRewards.map((r, i) => `
+                  <div class="daily-day ${i === currentDay ? 'current' : i < currentDay ? 'claimed' : ''}" style="width: 52px; padding: 10px 6px;">
+                    <div class="daily-day-num" style="font-size: 14px;">J${i + 1}</div>
+                    <div style="font-size: 20px; margin: 4px 0;">${r.icon}</div>
+                    <div class="daily-day-reward" style="font-size: 9px;">${r.name.split(' ')[0]}</div>
+                  </div>
+                `).join('')}
+              </div>
+              
+              <div style="margin: 20px 0; padding: 16px; background: linear-gradient(135deg, rgba(255,107,157,0.1) 0%, rgba(155,89,182,0.1) 100%); border-radius: 12px;">
+                <p style="font-size: 14px; margin-bottom: 8px;">Récompense d'aujourd'hui :</p>
+                <div style="font-size: 36px;">${weeklyRewards[currentDay].icon}</div>
+                <div style="font-size: 18px; font-weight: bold; color: var(--candy-pink);">${weeklyRewards[currentDay].name}</div>
+              </div>
+              
+              <button class="btn btn-primary" style="width: 100%;" onclick="claimDailyReward()">
+                🎉 Récupérer ma récompense !
+              </button>
+            </div>
+          </div>
+        `;
+      }
+      
+      return `
+        <div class="level-select-screen">
+          <!-- Header -->
+          <div class="level-header">
+            <button class="btn btn-icon" style="background: rgba(255,255,255,0.2);" onclick="state.currentProfile=null; state.screen='profile-select'; render();">←</button>
+            <div class="level-header-profile">
+              <img src="${profile.avatar}" class="level-header-avatar" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👤</text></svg>'">
+              <div class="level-header-info">
+                <div class="level-header-name">${profile.name}</div>
+                <div class="level-header-stats">⭐ ${profile.stars.reduce((a,b) => a+b, 0)} | 🔥 x${profile.bestCombo}</div>
+              </div>
+            </div>
+            <div class="header-coins">💰 ${profile.coins}</div>
+          </div>
+          
+          <!-- World Banner -->
+          <div class="world-banner">Montagnes Chocolatées</div>
+          
+          <!-- Quick Actions -->
+          <div class="quick-actions-row">
+            <div class="quick-action-btn" onclick="state.screen='shop'; render();">
+              <span class="quick-action-icon">🛒</span>
+              <span class="quick-action-label">Boutique</span>
+            </div>
+            <div class="quick-action-btn" onclick="state.screen='stats'; render();">
+              <span class="quick-action-icon">📊</span>
+              <span class="quick-action-label">Stats</span>
+            </div>
+            <div class="quick-action-btn" onclick="state.screen='achievements'; render();">
+              <span class="quick-action-icon">🎖️</span>
+              <span class="quick-action-label">Succès</span>
+            </div>
+            <div class="quick-action-btn" onclick="state.screen='settings'; render();">
+              <span class="quick-action-icon">⚙️</span>
+              <span class="quick-action-label">Options</span>
+            </div>
+          </div>
+          
+          <!-- Map Container -->
+          <div class="map-container">
+            <div class="map-world">
+              <!-- Decorative Elements -->
+              <div class="cloud cloud-1"></div>
+              <div class="cloud cloud-2"></div>
+              <div class="cloud cloud-3"></div>
+              
+              <div class="mountain mountain-1"></div>
+              <div class="mountain mountain-2"></div>
+              <div class="mountain mountain-3"></div>
+              <div class="mountain mountain-4"></div>
+              
+              <div class="character candy-girl">👧</div>
+              
+              ${sprinkles}
+              ${emojiDecorations}
+              
+              <!-- Level Path Background -->
+              <div class="level-path" style="top: 50px; height: 5700px;"></div>
+              
+              <!-- Level Nodes -->
+              ${levelNodes}
+            </div>
+          </div>
+        </div>
+        ${dailyModal}
+      `;
+    }
+
+    function renderGame() {
+      const profile = state.currentProfile;
+      const boosterBanner = state.activeBooster ? `
+        <div class="booster-banner">
+          ${state.activeBooster === 'hammer' ? '🔨 Cliquez sur un bonbon à détruire' :
+            state.activeBooster === 'bomb' ? '💣 Cliquez pour créer une explosion 3x3' :
+            '🌈 Cliquez sur une couleur à éliminer'}
+          <span style="margin-left: 12px; cursor: pointer; opacity: 0.7;" onclick="state.activeBooster=null; render();">✕</span>
+        </div>
+      ` : '';
+      
+      return `
+        <div class="screen" style="padding: 8px; background: linear-gradient(180deg, #fce4ec 0%, #f8bbd9 100%);">
+          <div class="game-hud">
+            <div class="game-hud-top">
+              <button class="btn-icon" style="background: rgba(255,255,255,0.2);" onclick="
+                if(confirm('Quitter le niveau?')) { 
+                  if(state.gameTimer) clearInterval(state.gameTimer);
+                  state.screen='level-select'; 
+                  render();
+                }
+              ">←</button>
+              <span class="game-level">Niveau ${state.currentLevel}</span>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span>💰 ${profile.coins}</span>
+              </div>
+            </div>
+            
+            <div class="game-score-section">
+              <div class="game-score-label">🎯 ${state.score} / ${state.targetScore}</div>
+              <div class="game-score-bar">
+                <div class="game-score-fill" style="width: ${Math.min(100, (state.score / state.targetScore) * 100)}%;"></div>
+              </div>
+            </div>
+            
+            <div class="game-stats">
+              <div class="game-stat">
+                <div class="game-stat-value">⏱️ ${formatTime(state.timeElapsed)}</div>
+                <div class="game-stat-label">Temps</div>
+              </div>
+              <div class="game-stat">
+                <div class="game-stat-value">🎮 ${state.moves}</div>
+                <div class="game-stat-label">Coups</div>
+              </div>
+              <div class="game-stat">
+                <div class="game-stat-value">🔥 x${state.maxComboInGame}</div>
+                <div class="game-stat-label">Max Combo</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="boosters-bar">
+            <div class="booster-btn ${state.activeBooster === 'hammer' ? 'active' : ''} ${profile.boosters.hammer <= 0 ? 'disabled' : ''}" 
+                 onclick="activateBooster('hammer')">
+              <span class="booster-icon">🔨</span>
+              <span class="booster-count">x${profile.boosters.hammer}</span>
+            </div>
+            <div class="booster-btn ${state.activeBooster === 'bomb' ? 'active' : ''} ${profile.boosters.bomb <= 0 ? 'disabled' : ''}"
+                 onclick="activateBooster('bomb')">
+              <span class="booster-icon">💣</span>
+              <span class="booster-count">x${profile.boosters.bomb}</span>
+            </div>
+            <div class="booster-btn ${state.activeBooster === 'rainbow' ? 'active' : ''} ${profile.boosters.rainbow <= 0 ? 'disabled' : ''}"
+                 onclick="activateBooster('rainbow')">
+              <span class="booster-icon">🌈</span>
+              <span class="booster-count">x${profile.boosters.rainbow}</span>
+            </div>
+          </div>
+          
+          <div class="upgrade-moves-btn ${profile.coins < 200 ? 'disabled' : ''}" onclick="buyBonusMoves()">
+            <span>🎯 +5 Coups Permanents</span>
+            <span style="background: rgba(0,0,0,0.2); padding: 4px 10px; border-radius: 15px;">200 💰</span>
+            ${(profile.bonusMoves || 0) > 0 ? `<span class="bonus-moves-badge">+${profile.bonusMoves} actif</span>` : ''}
+          </div>
+          
+          <div class="game-grid-container">
+            <div class="game-grid">
+              ${renderGrid()}
+            </div>
+          </div>
+          
+          ${boosterBanner}
+        </div>
+      `;
+    }
+
+    function renderGrid() {
+      let html = '';
+      for (let row = 0; row < GRID_SIZE; row++) {
+        for (let col = 0; col < GRID_SIZE; col++) {
+          const candy = state.grid[row][col];
+          const isSelected = state.selectedCell && state.selectedCell.row === row && state.selectedCell.col === col;
+          html += `
+            <div class="candy-cell ${isSelected ? 'selected' : ''}" 
+                 data-row="${row}" 
+                 data-col="${col}"
+                 onclick="handleCellClick(${row}, ${col})">
+              ${candy || ''}
+            </div>
+          `;
+        }
+      }
+      return html;
+    }
+
+    function renderGameHUD() {
+      const hudEl = document.querySelector('.game-hud');
+      if (hudEl) {
+        const scoreLabel = hudEl.querySelector('.game-score-label');
+        const scoreFill = hudEl.querySelector('.game-score-fill');
+        const statsValues = hudEl.querySelectorAll('.game-stat-value');
+        
+        if (scoreLabel) scoreLabel.textContent = `🎯 ${state.score} / ${state.targetScore}`;
+        if (scoreFill) scoreFill.style.width = `${Math.min(100, (state.score / state.targetScore) * 100)}%`;
+        if (statsValues[0]) statsValues[0].innerHTML = `⏱️ ${formatTime(state.timeElapsed)}`;
+        if (statsValues[1]) statsValues[1].innerHTML = `🎮 ${state.moves}`;
+        if (statsValues[2]) statsValues[2].innerHTML = `🔥 x${state.maxComboInGame}`;
+      }
+    }
+
+    function renderVictory() {
+      const { stars, coinsEarned, isFirstTime, timeFor3Stars, timeFor2Stars } = state.victoryData || { stars: 1, coinsEarned: 200, isFirstTime: true, timeFor3Stars: 30, timeFor2Stars: 60 };
+      
+      return `
+        <div class="modal-overlay">
+          <div class="modal">
+            <div class="modal-title">🎉 Victoire !</div>
+            
+            <div class="victory-stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+            
+            <div class="victory-stats">
+              <div class="victory-stat">
+                <div class="victory-stat-value">${state.score}</div>
+                <div class="victory-stat-label">Score</div>
+              </div>
+              <div class="victory-stat">
+                <div class="victory-stat-value">x${state.maxComboInGame}</div>
+                <div class="victory-stat-label">Max Combo</div>
+              </div>
+              <div class="victory-stat">
+                <div class="victory-stat-value">${formatTime(state.timeElapsed)}</div>
+                <div class="victory-stat-label">Temps</div>
+              </div>
+              <div class="victory-stat">
+                <div class="victory-stat-value">${formatTime(timeFor3Stars)}</div>
+                <div class="victory-stat-label">Objectif 3★</div>
+              </div>
+            </div>
+            
+            <div class="coins-earned">+${coinsEarned} 💰</div>
+            ${isFirstTime ? '<p style="font-size: 12px; color: var(--success); margin-top: -10px;">✨ Première victoire!</p>' : '<p style="font-size: 12px; color: #888; margin-top: -10px;">🔄 Replay + Boost de première fois</p>'}
+            
+            <div class="modal-buttons">
+              <button class="btn btn-outline" onclick="state.screen='level-select'; render();">📋 Niveaux</button>
+              <button class="btn btn-primary" onclick="startLevel(${state.currentLevel})">🔄 Rejouer</button>
+              ${state.currentLevel < 60 ? `
+                <button class="btn btn-success" onclick="startLevel(${state.currentLevel + 1})">▶️ Suivant</button>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDefeat() {
+      return `
+        <div class="modal-overlay">
+          <div class="modal">
+            <div class="modal-title">😢 Dommage !</div>
+            
+            <p style="margin: 20px 0;">Vous n'avez pas atteint l'objectif de ${state.targetScore} points.</p>
+            
+            <div class="victory-stats">
+              <div class="victory-stat">
+                <div class="victory-stat-value">${state.score}</div>
+                <div class="victory-stat-label">Score</div>
+              </div>
+              <div class="victory-stat">
+                <div class="victory-stat-value">${state.targetScore}</div>
+                <div class="victory-stat-label">Objectif</div>
+              </div>
+            </div>
+            
+            <div class="modal-buttons" style="margin-top: 30px;">
+              <button class="btn btn-outline" onclick="state.screen='level-select'; render();">📋 Niveaux</button>
+              <button class="btn btn-primary" onclick="startLevel(${state.currentLevel})">🔄 Réessayer</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderShop() {
+      const profile = state.currentProfile;
+      
+      return `
+        <div class="screen" style="background: linear-gradient(180deg, #fce4ec 0%, #f8bbd9 100%);">
+          <div class="header">
+            <button class="btn btn-outline" onclick="state.screen='level-select'; render();">← Retour</button>
+            <h2 style="color: var(--candy-pink);">🛒 Boutique</h2>
+            <div class="header-coins">💰 ${profile.coins}</div>
+          </div>
+          
+          <div class="shop-items">
+            <div class="shop-item">
+              <span class="shop-item-icon">🔨</span>
+              <div class="shop-item-info">
+                <div class="shop-item-name">Marteau</div>
+                <div class="shop-item-desc">Détruit 1 bonbon</div>
+                <div>Vous avez: x${profile.boosters.hammer}</div>
+              </div>
+              <button class="btn btn-primary" onclick="buyBooster('hammer', 200)">
+                <span class="shop-item-price">200 💰</span>
+              </button>
+            </div>
+            
+            <div class="shop-item">
+              <span class="shop-item-icon">💣</span>
+              <div class="shop-item-info">
+                <div class="shop-item-name">Bombe</div>
+                <div class="shop-item-desc">Explosion 3x3</div>
+                <div>Vous avez: x${profile.boosters.bomb}</div>
+              </div>
+              <button class="btn btn-primary" onclick="buyBooster('bomb', 500)">
+                <span class="shop-item-price">500 💰</span>
+              </button>
+            </div>
+            
+            <div class="shop-item">
+              <span class="shop-item-icon">🌈</span>
+              <div class="shop-item-info">
+                <div class="shop-item-name">Arc-en-ciel</div>
+                <div class="shop-item-desc">Élimine une couleur entière</div>
+                <div>Vous avez: x${profile.boosters.rainbow}</div>
+              </div>
+              <button class="btn btn-primary" onclick="buyBooster('rainbow', 700)">
+                <span class="shop-item-price">700 💰</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStats() {
+      const profile = state.currentProfile;
+      if (!profile) return '';
+      
+      const totalStars = profile.stars.reduce((a,b) => a+b, 0);
+      const threeStarLevels = profile.stars.filter(s => s === 3).length;
+      const totalScore = profile.scores.reduce((a,b) => a+b, 0);
+      const averageScore = profile.scores.filter(s => s > 0).length > 0 
+        ? Math.round(totalScore / profile.scores.filter(s => s > 0).length)
+        : 0;
+      
+      return `
+        <div class="screen" style="background: linear-gradient(180deg, #fce4ec 0%, #f8bbd9 100%);">
+          <div class="header">
+            <button class="btn btn-outline" onclick="state.screen='level-select'; render();">← Retour</button>
+            <h2 style="color: var(--candy-pink);">📊 Mes Statistiques</h2>
+            <div style="width: 80px;"></div>
+          </div>
+          
+          <div style="max-width: 500px; margin: 0 auto;">
+            <div style="text-align: center; margin: 30px 0;">
+              <img src="${profile.avatar}" style="width: 100px; height: 100px; border-radius: 50%; border: 4px solid var(--candy-pink); margin-bottom: 16px;" onerror="this.src='${AVATARS[0]}'">
+              <h2 style="color: var(--candy-purple); margin-bottom: 8px;">${profile.name}</h2>
+              <p style="color: #888;">Niveau ${profile.level}</p>
+            </div>
+            
+            <div class="settings-section">
+              <h3 style="margin-bottom: 16px;">🎮 Progression</h3>
+              
+              <div class="stats-grid">
+                <div class="stat-card">
+                  <div class="stat-value">${profile.level}</div>
+                  <div class="stat-label">Niveau Actuel</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value">${totalStars}</div>
+                  <div class="stat-label">Étoiles Totales</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value">${threeStarLevels}</div>
+                  <div class="stat-label">Niveaux 3★</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value">${profile.coins}</div>
+                  <div class="stat-label">Pièces</div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="settings-section">
+              <h3 style="margin-bottom: 16px;">🏆 Records</h3>
+              
+              <div class="stats-grid">
+                <div class="stat-card">
+                  <div class="stat-value">x${profile.bestCombo}</div>
+                  <div class="stat-label">Meilleur Combo</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value">${Math.max(...profile.scores).toLocaleString()}</div>
+                  <div class="stat-label">Meilleur Score</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value">${averageScore.toLocaleString()}</div>
+                  <div class="stat-label">Score Moyen</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value">${profile.achievements.length}/${ACHIEVEMENTS.length}</div>
+                  <div class="stat-label">Succès</div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="settings-section">
+              <h3 style="margin-bottom: 16px;">🎁 Boosters</h3>
+              
+              <div style="display: flex; justify-content: space-around; padding: 20px;">
+                <div style="text-align: center;">
+                  <div style="font-size: 48px;">🔨</div>
+                  <div style="font-weight: bold; font-size: 20px; color: var(--candy-pink); margin-top: 8px;">x${profile.boosters.hammer}</div>
+                  <div style="font-size: 12px; color: #888;">Marteau</div>
+                </div>
+                <div style="text-align: center;">
+                  <div style="font-size: 48px;">💣</div>
+                  <div style="font-weight: bold; font-size: 20px; color: var(--candy-pink); margin-top: 8px;">x${profile.boosters.bomb}</div>
+                  <div style="font-size: 12px; color: #888;">Bombe</div>
+                </div>
+                <div style="text-align: center;">
+                  <div style="font-size: 48px;">🌈</div>
+                  <div style="font-weight: bold; font-size: 20px; color: var(--candy-pink); margin-top: 8px;">x${profile.boosters.rainbow}</div>
+                  <div style="font-size: 12px; color: #888;">Arc-en-ciel</div>
+                </div>
+              </div>
+              
+              ${(profile.bonusMoves || 0) > 0 ? `
+              <div style="margin-top: 16px; padding: 16px; background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); border-radius: 12px; text-align: center;">
+                <div style="font-size: 24px;">🎯</div>
+                <div style="font-weight: bold; font-size: 18px; color: white;">+${profile.bonusMoves} Coups Permanents</div>
+                <div style="font-size: 12px; color: rgba(255,255,255,0.8);">Bonus actif sur tous les niveaux</div>
+              </div>
+              ` : ''}
+            </div>
+            
+            <div class="settings-section">
+              <h3 style="margin-bottom: 16px;">📅 Récompenses Quotidiennes</h3>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee;">
+                <span style="font-size: 16px;">🔥 Série actuelle</span>
+                <span style="font-weight: bold; font-size: 20px; color: var(--candy-pink);">${profile.dailyStreak} jour${profile.dailyStreak > 1 ? 's' : ''}</span>
+              </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0;">
+                <span style="font-size: 16px;">📆 Jour actuel</span>
+                <span style="font-weight: bold; font-size: 20px; color: var(--candy-purple);">Jour ${(profile.dailyStreak % 7) || 7} / 7</span>
+              </div>
+              
+              <p style="font-size: 12px; color: #888; margin-top: 8px; text-align: center;">
+                Les récompenses changent chaque semaine ! 🎁
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      const profile = state.currentProfile;
+      
+      return `
+        <div class="screen" style="background: linear-gradient(180deg, #fce4ec 0%, #f8bbd9 100%);">
+          <div class="header">
+            <button class="btn btn-outline" onclick="state.screen='${profile ? 'level-select' : 'profile-select'}'; render();">← Retour</button>
+            <h2 style="color: var(--candy-pink);">⚙️ Paramètres</h2>
+            <div style="width: 80px;"></div>
+          </div>
+          
+          <div class="settings-section">
+            <h3 style="margin-bottom: 16px;">🎮 Général</h3>
+            
+            <div class="settings-row">
+              <span>🔊 Sons</span>
+              <div class="toggle ${state.settings.sound ? 'active' : ''}" onclick="toggleSound()"></div>
+            </div>
+            
+            <div class="settings-row">
+              <span>🌙 Mode sombre</span>
+              <div class="toggle ${state.settings.darkMode ? 'active' : ''}" onclick="toggleDarkMode()"></div>
+            </div>
+          </div>
+          
+          ${profile ? `
+            <div class="settings-section">
+              <h3 style="margin-bottom: 16px;">👤 Profil: ${profile.name}</h3>
+              
+              <div class="stats-grid">
+                <div class="stat-card">
+                  <div class="stat-value">${profile.level}</div>
+                  <div class="stat-label">Niveau actuel</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value">${profile.stars.reduce((a,b) => a+b, 0)}</div>
+                  <div class="stat-label">Étoiles totales</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value">x${profile.bestCombo}</div>
+                  <div class="stat-label">Meilleur combo</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value">${profile.coins}</div>
+                  <div class="stat-label">Pièces</div>
+                </div>
+              </div>
+              
+              <div style="margin-top: 20px;">
+                <button class="btn btn-danger" style="width: 100%;" onclick="
+                  if (state.currentProfile.protected) {
+                    state.pendingAction = { type: 'reset-progress' };
+                    state.screen = 'pin-verify';
+                    render();
+                  } else if (confirm('Réinitialiser votre progression ?')) {
+                    confirmResetProgress();
+                  }
+                ">
+                  🗑️ Réinitialiser la progression
+                </button>
+              </div>
+              
+              <div style="margin-top: 12px;">
+                <button class="btn btn-outline" style="width: 100%; color: var(--danger); border-color: var(--danger);" onclick="
+                  if (confirm('Supprimer ce profil définitivement ?')) {
+                    deleteProfile('${profile.id}');
+                  }
+                ">
+                  ❌ Supprimer ce profil
+                </button>
+              </div>
+            </div>
+          ` : ''}
+          
+          <div class="settings-section" style="text-align: center;">
+            <p style="color: #888; font-size: 14px;">🍬 Candy Crush Ultimate v2.0</p>
+            <p style="color: #888; font-size: 12px;">Créé avec ❤️</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAchievements() {
+      const profile = state.currentProfile;
+      if (!profile) return '';
+      
+      return `
+        <div class="screen" style="background: linear-gradient(180deg, #fce4ec 0%, #f8bbd9 100%);">
+          <div class="header">
+            <button class="btn btn-outline" onclick="state.screen='level-select'; render();">← Retour</button>
+            <h2 style="color: var(--candy-pink);">🎖️ Succès</h2>
+            <div style="width: 80px;"></div>
+          </div>
+          
+          <p style="text-align: center; margin-bottom: 20px;">
+            ${profile.achievements.length} / ${ACHIEVEMENTS.length} débloqués
+          </p>
+          
+          <div class="achievements-list">
+            ${ACHIEVEMENTS.map(a => {
+              const unlocked = profile.achievements.includes(a.id);
+              return `
+                <div class="achievement-item ${unlocked ? '' : 'locked'}">
+                  <span class="achievement-icon">${unlocked ? a.icon : '🔒'}</span>
+                  <div class="achievement-info">
+                    <div class="achievement-name">${a.name}</div>
+                    <div class="achievement-desc">${a.desc}</div>
+                  </div>
+                  ${unlocked ? '<span style="color: var(--success);">✓</span>' : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function attachEventListeners() {
+      document.querySelectorAll('.candy-cell, .btn, .booster-btn, .level-node, .profile-card, .quick-action-btn, .toggle, .avatar-option').forEach(el => {
+        el.addEventListener('touchstart', e => {
+          e.stopPropagation();
+        }, { passive: true });
+        
+        el.addEventListener('touchmove', e => {
+          e.preventDefault();
+          e.stopPropagation();
+        }, { passive: false });
+      });
+      
+      const gameGrid = document.querySelector('.game-grid');
+      if (gameGrid) {
+        gameGrid.addEventListener('touchmove', e => {
+          e.preventDefault();
+        }, { passive: false });
+      }
+      
+      const mapContainer = document.querySelector('.map-container');
+      if (mapContainer && state.currentProfile) {
+        const currentLevelY = 5700 - ((state.currentProfile.level - 1) * 95);
+        setTimeout(() => {
+          mapContainer.scrollTop = Math.max(0, currentLevelY - 300);
+        }, 100);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.addEventListener('touchmove', e => {
+        if (e.target.closest('.screen') && !e.target.closest('.map-container') && !e.target.closest('.shop-items') && !e.target.closest('.achievements-list') && !e.target.closest('.leaderboard-list')) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+      
+      document.addEventListener('gesturestart', e => e.preventDefault());
+      document.addEventListener('gesturechange', e => e.preventDefault());
+      
+      render();
+    });
+
+    window.initAudio = initAudio;
+    window.selectProfile = selectProfile;
+    window.deleteProfile = deleteProfile;
+    window.createProfile = createProfile;
+    window.verifyPin = verifyPin;
+    window.startLevel = startLevel;
+    window.handleCellClick = handleCellClick;
+    window.activateBooster = activateBooster;
+    window.buyBooster = buyBooster;
+    window.buyBonusMoves = buyBonusMoves;
+    window.claimDailyReward = claimDailyReward;
+    window.toggleSound = toggleSound;
+    window.toggleDarkMode = toggleDarkMode;
+    window.confirmResetProgress = confirmResetProgress;
+    window.handlePinInput = handlePinInput;
+    window.showToast = showToast;
+    window.state = state;
+    window.AVATARS = AVATARS;
+    window.render = render;
+  </script>
+</body>
+</html>

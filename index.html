@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>GameZone — Ton univers gaming</title>
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GameZone">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIkdhbWVab25lIiwKICAic2hvcnRfbmFtZSI6ICJHYW1lWm9uZSIsCiAgInN0YXJ0X3VybCI6ICIuIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMGEwYTBhIiwKICAidGhlbWVfY29sb3IiOiAiIzBhMGEwYSIsCiAgImljb25zIjogW10KfQ==">
+
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230a0a0a'/><text y='70' x='15' font-size='60'>🎮</text></svg>">
+
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0a0a0a;
+      color: #fff;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    ::-webkit-scrollbar { height: 0; width: 0; }
+
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 0.8rem 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      transition: background 0.4s;
+      padding-top: calc(0.8rem + env(safe-area-inset-top));
+    }
+    .navbar.scrolled { background: rgba(10,10,10,0.95); backdrop-filter: blur(12px); }
+    .nav-links { display: flex; gap: 1.4rem; }
+    .nav-links a { color: #ccc; text-decoration: none; font-size: 0.85rem; font-weight: 500; transition: color .2s; }
+    .nav-links a:hover, .nav-links a.active { color: #fff; }
+    .logo { font-size: 1.6rem; font-weight: 900; letter-spacing: -1px; }
+    .logo span { color: #e50914; }
+
+    .hero {
+      position: relative; width: 100%; height: 85vh; min-height: 500px;
+      display: flex; align-items: flex-end;
+      padding: 4rem 3rem;
+      background-size: cover; background-position: center top;
+      transition: background-image .6s ease;
+    }
+    .hero::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to top, #0a0a0a 0%, transparent 50%),
+                  linear-gradient(to right, rgba(10,10,10,0.85) 0%, transparent 60%);
+    }
+    .hero-content { position: relative; z-index: 2; max-width: 600px; }
+    .hero-tag {
+      display: inline-block; background: #e50914; color: #fff;
+      font-size: 0.7rem; font-weight: 700; padding: 3px 10px;
+      border-radius: 3px; margin-bottom: 0.8rem; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .hero-title { font-size: 3.2rem; font-weight: 900; line-height: 1.05; margin-bottom: 0.8rem; }
+    .hero-desc { font-size: 0.95rem; color: #bbb; line-height: 1.5; margin-bottom: 1.4rem; }
+    .hero-buttons { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+    .btn-play {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: #fff; color: #000; border: none;
+      padding: 0.65rem 1.6rem; border-radius: 6px;
+      font-weight: 700; font-size: 0.95rem; cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-play:hover { background: #ddd; }
+    .btn-info {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(255,255,255,0.15); color: #fff; border: none;
+      padding: 0.65rem 1.6rem; border-radius: 6px;
+      font-weight: 600; font-size: 0.95rem; cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-info:hover { background: rgba(255,255,255,0.25); }
+
+    .hero-indicators {
+      position: absolute; bottom: 2rem; right: 3rem; z-index: 5;
+      display: flex; gap: 6px;
+    }
+    .hero-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: rgba(255,255,255,0.3); cursor: pointer; border: none;
+      transition: all .3s;
+    }
+    .hero-dot.active { background: #e50914; width: 28px; border-radius: 5px; }
+    .content-section { padding: 0.5rem 0 1.5rem; }
+    .section-title {
+      font-size: 1.25rem; font-weight: 700; padding: 0 3rem;
+      margin-bottom: 0.7rem; display: flex; align-items: center; gap: 0.5rem;
+    }
+    .section-title .arrow { color: #e50914; font-size: 0.8rem; opacity: 0; transition: opacity .2s; }
+    .section-title:hover .arrow { opacity: 1; }
+
+    .row-wrapper { position: relative; }
+    .scroll-row {
+      display: flex; gap: 10px;
+      overflow-x: auto; scroll-behavior: smooth;
+      padding: 0.5rem 3rem 1rem;
+      -webkit-overflow-scrolling: touch;
+    }
+    .scroll-btn {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 42px; height: 100%; z-index: 10;
+      background: rgba(10,10,10,0.7); border: none; color: #fff;
+      font-size: 1.5rem; cursor: pointer; opacity: 0; transition: opacity .3s;
+    }
+    .row-wrapper:hover .scroll-btn { opacity: 1; }
+    .scroll-btn.left { left: 0; border-radius: 0 4px 4px 0; }
+    .scroll-btn.right { right: 0; border-radius: 4px 0 0 4px; }
+
+    .game-card {
+      flex: 0 0 220px; position: relative; border-radius: 6px;
+      overflow: hidden; cursor: pointer;
+      transition: transform 0.35s cubic-bezier(.4,0,.2,1), box-shadow 0.35s;
+      background: #1a1a1a;
+    }
+    .game-card:hover {
+      transform: scale(1.35);
+      z-index: 20;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.8);
+      transition-delay: 0.3s;
+    }
+    .card-img {
+      width: 100%; aspect-ratio: 16/9; object-fit: cover;
+      display: block;
+    }
+    .card-gradient {
+      width: 100%; aspect-ratio: 16/9;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.5rem;
+    }
+    .card-info {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(to top, #181818 60%, transparent);
+      padding: 2.5rem 0.7rem 0.7rem;
+      opacity: 0; transition: opacity .3s;
+    }
+    .game-card:hover .card-info { opacity: 1; transition-delay: 0.3s; }
+    .card-title { font-size: 0.78rem; font-weight: 700; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .card-badge {
+      font-size: 0.55rem; padding: 2px 5px; border-radius: 3px;
+      font-weight: 600; text-transform: uppercase;
+    }
+    .badge-green { border: 1px solid #46d369; color: #46d369; }
+    .badge-red { border: 1px solid #e50914; color: #e50914; }
+    .badge-blue { border: 1px solid #4ea8de; color: #4ea8de; }
+    .badge-yellow { border: 1px solid #f5c518; color: #f5c518; }
+    .card-match { font-size: 0.6rem; color: #46d369; font-weight: 700; }
+
+    .card-hover-info {
+      display: none; position: absolute; bottom: 0; left: 0; right: 0;
+      background: #181818; padding: 0.7rem;
+      border-radius: 0 0 6px 6px;
+    }
+    .game-card:hover .card-hover-info { display: block; transition-delay: 0.3s; }
+    .hover-actions { display: flex; gap: 6px; margin-bottom: 6px; }
+    .hover-btn {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.5); background: rgba(30,30,30,0.8);
+      color: #fff; font-size: 0.75rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color .2s, background .2s;
+    }
+    .hover-btn:hover { border-color: #fff; background: rgba(60,60,60,0.8); }
+    .hover-btn.play-btn { background: #fff; color: #000; border-color: #fff; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.75); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity .3s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: #181818; border-radius: 12px; width: 90%; max-width: 780px;
+      max-height: 90vh; overflow-y: auto; position: relative;
+      transform: scale(0.9); transition: transform .3s;
+    }
+    .modal-overlay.open .modal { transform: scale(1); }
+    .modal-hero {
+      width: 100%; aspect-ratio: 16/9; position: relative;
+      border-radius: 12px 12px 0 0; overflow: hidden;
+    }
+    .modal-hero img, .modal-hero .card-gradient { width: 100%; height: 100%; object-fit: cover; aspect-ratio: auto; }
+    .modal-hero::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 50%;
+      background: linear-gradient(to top, #181818, transparent);
+    }
+    .modal-close {
+      position: absolute; top: 12px; right: 12px; z-index: 5;
+      width: 32px; height: 32px; border-radius: 50%;
+      background: #181818; border: none; color: #fff;
+      font-size: 1.1rem; cursor: pointer;
+    }
+    .modal-body { padding: 1.5rem 2rem 2rem; }
+    .modal-title { font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem; }
+    .modal-meta-row { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+    .modal-desc { color: #aaa; font-size: 0.9rem; line-height: 1.6; margin-bottom: 1.5rem; }
+    .modal-play {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: #e50914; color: #fff; border: none;
+      padding: 0.75rem 2rem; border-radius: 6px;
+      font-weight: 700; font-size: 1rem; cursor: pointer;
+      transition: background .2s; text-decoration: none;
+    }
+    .modal-play:hover { background: #c40812; }
+
+    .search-overlay {
+      position: fixed; inset: 0; z-index: 150;
+      background: rgba(10,10,10,0.97);
+      padding: 5rem 2rem 2rem;
+      opacity: 0; pointer-events: none; transition: opacity .3s;
+      overflow-y: auto;
+    }
+    .search-overlay.open { opacity: 1; pointer-events: all; }
+    .search-bar {
+      display: flex; align-items: center; gap: 0.8rem;
+      background: #222; border-radius: 8px; padding: 0.6rem 1rem;
+      margin-bottom: 2rem; max-width: 600px; margin-left: auto; margin-right: auto;
+    }
+    .search-bar input {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: #fff; font-size: 1rem;
+    }
+    .search-close {
+      background: none; border: none; color: #aaa; font-size: 1.3rem; cursor: pointer;
+    }
+    .search-results {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px; max-width: 1000px; margin: 0 auto;
+    }
+    .search-card {
+      border-radius: 6px; overflow: hidden; cursor: pointer;
+      transition: transform .2s;
+    }
+    .search-card:hover { transform: scale(1.05); }
+    .search-card img, .search-card .card-gradient { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+    .search-card-title { padding: 6px 8px; background: #1a1a1a; font-size: 0.75rem; font-weight: 600; }
+
+    footer { padding: 3rem; border-top: 1px solid #222; margin-top: 2rem; }
+    footer p { color: #555; font-size: 0.75rem; text-align: center; }
+
+    @media (max-width: 768px) {
+      .navbar { padding: 0.6rem 1rem; padding-top: calc(0.6rem + env(safe-area-inset-top)); }
+      .nav-links { display: none; }
+      .mobile-menu-btn { display: block !important; }
+      .hero { height: 70vh; min-height: 400px; padding: 2rem 1.2rem; }
+      .hero-title { font-size: 1.8rem; }
+      .hero-desc { font-size: 0.82rem; }
+      .hero-indicators { right: 1.2rem; bottom: 1.2rem; }
+      .section-title { padding: 0 1.2rem; font-size: 1.05rem; }
+      .scroll-row { padding: 0.5rem 1.2rem 1rem; gap: 8px; }
+      .game-card { flex: 0 0 140px; }
+      .game-card:hover { transform: scale(1.08); }
+      .scroll-btn { display: none; }
+      .modal { width: 95%; }
+      .modal-body { padding: 1rem 1.2rem 1.5rem; }
+      .modal-title { font-size: 1.3rem; }
+    }
+
+    .mobile-menu-btn { display: none; background: none; border: none; color: #fff; font-size: 1.5rem; cursor: pointer; }
+    .mobile-nav {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(10,10,10,0.97);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem;
+      opacity: 0; pointer-events: none; transition: opacity .3s;
+    }
+    .mobile-nav.open { opacity: 1; pointer-events: all; }
+    .mobile-nav a { color: #fff; text-decoration: none; font-size: 1.5rem; font-weight: 700; }
+    .mobile-nav-close { position: absolute; top: 1.5rem; right: 1.5rem; background: none; border: none; color: #fff; font-size: 2rem; cursor: pointer; }
+
+    @keyframes shimmer { 0%{background-position:-400px 0} 100%{background-position:400px 0} }
+    .shimmer {
+      background: linear-gradient(90deg, #1a1a1a 25%, #252525 50%, #1a1a1a 75%);
+      background-size: 800px 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    @media (display-mode: standalone) {
+      body { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar" id="navbar">
+    <div style="display:flex;align-items:center;gap:2rem;">
+      <div class="logo">Game<span>Zone</span></div>
+      <div class="nav-links">
+        <a href="#" class="active" data-filter="all">Accueil</a>
+        <a href="#" data-filter="arcade">Arcade</a>
+        <a href="#" data-filter="puzzle">Puzzle</a>
+        <a href="#" data-filter="action">Action</a>
+        <a href="#" data-filter="strategie">Stratégie</a>
+        <a href="#" data-filter="free">Free</a>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:1rem;">
+      <button onclick="toggleSearch()" style="background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer;">🔍</button>
+      <button class="mobile-menu-btn" onclick="toggleMobileNav()">☰</button>
+    </div>
+  </nav>
+
+  <div class="mobile-nav" id="mobileNav">
+    <button class="mobile-nav-close" onclick="toggleMobileNav()">✕</button>
+    <a href="#" onclick="filterCategory('all');toggleMobileNav()">Accueil</a>
+    <a href="#" onclick="filterCategory('arcade');toggleMobileNav()">Arcade</a>
+    <a href="#" onclick="filterCategory('puzzle');toggleMobileNav()">Puzzle</a>
+    <a href="#" onclick="filterCategory('action');toggleMobileNav()">Action</a>
+    <a href="#" onclick="filterCategory('strategie');toggleMobileNav()">Stratégie</a>
+    <a href="#" onclick="filterCategory('free');toggleMobileNav()">Free</a>
+  </div>
+
+  <div class="search-overlay" id="searchOverlay">
+    <div class="search-bar">
+      <span>🔍</span>
+      <input type="text" id="searchInput" placeholder="Rechercher un jeu..." oninput="performSearch(this.value)">
+      <button class="search-close" onclick="toggleSearch()">✕</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+
+  <section class="hero" id="heroBanner">
+    <div class="hero-content">
+      <span class="hero-tag" id="heroTag">Nouveau</span>
+      <h1 class="hero-title" id="heroTitle">—</h1>
+      <p class="hero-desc" id="heroDesc">—</p>
+      <div class="hero-buttons">
+        <button class="btn-play" id="heroPlayBtn" onclick="playHeroGame()">▶ Jouer</button>
+        <button class="btn-info" onclick="openHeroModal()">ℹ Plus d'infos</button>
+      </div>
+    </div>
+    <div class="hero-indicators" id="heroIndicators"></div>
+  </section>
+
+  <main id="mainContent"></main>
+
+  <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-hero" id="modalHero"></div>
+      <div class="modal-body">
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <div class="modal-meta-row" id="modalMeta"></div>
+        <p class="modal-desc" id="modalDesc"></p>
+        <a class="modal-play" id="modalPlayLink" href="#" onclick="navigateToGame(event)">🎮 Jouer maintenant</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>© 2025 GameZone — Tous droits réservés. Ceci est un catalogue de jeux.</p>
+  </footer>
+
+  <script>
+    const GAMES = [
+      {
+        id: 1,
+        title: "Tetris",
+        desc: "Tetris est un jeu vidéo de réflexion où le joueur doit assembler des pièces géométriques tombantes pour compléter des lignes horizontales sans laisser l’écran se remplir.",
+        image: "tetris.jpg",
+        gradient: "linear-gradient(135deg, #27ae60 0%, #2ecc71 50%, #1abc9c 100%)",
+        emoji: "🐍",
+        link: "tetris.html",
+        categories: ["puzzle", "tendance", "nouveau"],
+        year: "2025",
+        rating: "3+",
+        match: 95,
+      },
+      {
+        id: 2,
+        title: "Sudoku",
+        desc: "Le sudoku est un jeu de logique consistant à remplir une grille 9×9 avec les chiffres de 1 à 9 sans répétition dans chaque ligne, colonne et sous-grille 3×3.5.",
+        image: "sudoku.png",
+        gradient: "linear-gradient(135deg, #e50914 0%, #ff6b35 50%, #f5c518 100%)",
+        emoji: "🧱",
+        link: "sudoku.html",
+        categories: ["arcade", "puzzle", "tendance"],
+        year: "2025",
+        rating: "3+",
+        match: 98,
+      },
+      {
+        id: 3,
+        title: "morpion",
+        desc: "Le morpion est un jeu de stratégie à deux joueurs où chacun place tour à tour un symbole sur une grille 3×3 afin d’aligner trois marques identiques horizontalement, verticalement ou en diagonale.",
+        image: "tictac.png",
+        gradient: "linear-gradient(135deg, #1a1a2e 0%, #e94560 100%)",
+        emoji: "🏓",
+        link: "tictac.html",
+        categories: ["strategie", "populaire", "free"],
+        year: "2025",
+        rating: "3+",
+        match: 88,
+      },
+      {
+        id: 4,
+        title: "Space Invaders",
+        desc: "Défendez la Terre contre les vagues d'aliens ! Tirez, esquivez et survivez le plus longtemps possible.",
+        image: "neon.png",
+        gradient: "linear-gradient(135deg, #0f3460 0%, #16213e 50%, #533483 100%)",
+        emoji: "👾",
+        link: "neon.html",
+        categories: ["arcade", "action", "tendance"],
+        year: "2025",
+        rating: "7+",
+        match: 92,
+      },
+      {
+        id: 5,
+        title: "Candy Rush",
+        desc: "un jeu de réflexion sur mobile où le joueur aligne des bonbons de même couleur pour les faire disparaître et atteindre des objectifs dans un nombre limité de coups.",
+        image: "candy.png",
+        gradient: "linear-gradient(135deg, #3498db 0%, #87CEEB 50%, #2ecc71 100%)",
+        emoji: "🐦",
+        link: "candy.html",
+        categories: ["arcade", "populaire", "free"],
+        year: "2025",
+        rating: "3+",
+        match: 90,
+      },
+      {
+        id: 6,
+        title: "2048",
+        desc: "Fusionnez les tuiles pour atteindre 2048 ! Un puzzle mathématique addictif qui teste votre stratégie.",
+        image: null,
+        gradient: "linear-gradient(135deg, #f5c518 0%, #e67e22 50%, #e50914 100%)",
+        emoji: "🔢",
+        link: "2048Game.html",
+        categories: ["puzzle", "populaire", "free"],
+        year: "2025",
+        rating: "3+",
+        match: 94,
+      },
+      {
+        id: 7,
+        title: "Morpion (Tic-Tac-Toe)",
+        desc: "Le jeu de stratégie classique. Alignez 3 symboles pour gagner. Jouez contre l'IA ou un ami.",
+        image: null,
+        gradient: "linear-gradient(135deg, #6c3483 0%, #1abc9c 100%)",
+        emoji: "❌",
+        link: "TicTacToe.html",
+        categories: ["puzzle", "strategie", "free"],
+        year: "2025",
+        rating: "3+",
+        match: 85,
+      },
+      {
+        id: 8,
+        title: "Démineur",
+        desc: "Trouvez toutes les mines sans en faire exploser une seule. Le jeu de réflexion mythique de Windows.",
+        image: null,
+        gradient: "linear-gradient(135deg, #2c3e50 0%, #bdc3c7 50%, #e74c3c 100%)",
+        emoji: "💣",
+        link: "Demineur.html",
+        categories: ["puzzle", "strategie", "populaire"],
+        year: "2025",
+        rating: "7+",
+        match: 91,
+      },
+      {
+        id: 9,
+        title: "Breakout",
+        desc: "Cassez tous les blocs avec votre balle rebondissante ! Réflexes et précision sont de mise.",
+        image: null,
+        gradient: "linear-gradient(135deg, #fd4556 0%, #f39c12 50%, #2ecc71 100%)",
+        emoji: "🧨",
+        link: "Breakout.html",
+        categories: ["arcade", "action", "populaire"],
+        year: "2025",
+        rating: "3+",
+        match: 89,
+      },
+      {
+        id: 10,
+        title: "Pac-Man",
+        desc: "Mangez toutes les pac-gommes tout en évitant les fantômes. Le roi des jeux d'arcade !",
+        image: null,
+        gradient: "linear-gradient(135deg, #f5c518 0%, #1a1a2e 100%)",
+        emoji: "🟡",
+        link: "PacMan.html",
+        categories: ["arcade", "action", "tendance"],
+        year: "2025",
+        rating: "3+",
+        match: 96,
+      },
+      {
+        id: 11,
+        title: "Memory",
+        desc: "Retournez les cartes et trouvez les paires ! Entraînez votre mémoire dans ce jeu relaxant.",
+        image: null,
+        gradient: "linear-gradient(135deg, #a8e6cf 0%, #dcedc1 50%, #ffd3b6 100%)",
+        emoji: "🃏",
+        link: "MemoryGame.html",
+        categories: ["puzzle", "free"],
+        year: "2025",
+        rating: "3+",
+        match: 83,
+      },
+      {
+        id: 12,
+        title: "Course de voitures",
+        desc: "Foncez à toute vitesse, évitez les obstacles et battez vos records dans cette course effrénée.",
+        image: null,
+        gradient: "linear-gradient(135deg, #e50914 0%, #ff6b35 100%)",
+        emoji: "🏎️",
+        link: "RacingGame.html",
+        categories: ["action", "arcade", "populaire"],
+        year: "2025",
+        rating: "7+",
+        match: 87,
+      },
+      {
+        id: 13,
+        title: "Platformer",
+        desc: "Sautez de plateforme en plateforme, collectez les étoiles et atteignez la sortie dans ce jeu de plateformes.",
+        image: null,
+        gradient: "linear-gradient(135deg, #0b8457 0%, #87CEEB 100%)",
+        emoji: "🏃",
+        link: "Platformer.html",
+        categories: ["action", "aventure"],
+        year: "2025",
+        rating: "7+",
+        match: 86,
+      },
+      {
+        id: 14,
+        title: "Puzzle Slider",
+        desc: "Remettez les pièces dans l'ordre en les faisant glisser. Un casse-tête classique et stimulant.",
+        image: null,
+        gradient: "linear-gradient(135deg, #8e44ad 0%, #3498db 100%)",
+        emoji: "🧩",
+        link: "PuzzleSlider.html",
+        categories: ["puzzle", "strategie"],
+        year: "2025",
+        rating: "3+",
+        match: 82,
+      },
+      {
+        id: 15,
+        title: "Tower Defense",
+        desc: "Placez vos tours stratégiquement pour empêcher les ennemis d'atteindre votre base. Stratégie pure !",
+        image: null,
+        gradient: "linear-gradient(135deg, #c0392b 0%, #e67e22 50%, #f5c518 100%)",
+        emoji: "🏰",
+        link: "TowerDefense.html",
+        categories: ["strategie", "action"],
+        year: "2025",
+        rating: "7+",
+        match: 93,
+      },
+      {
+        id: 16,
+        title: "Quiz Gaming",
+        desc: "Testez vos connaissances sur les jeux vidéo ! Des questions sur tous les genres et toutes les époques.",
+        image: null,
+        gradient: "linear-gradient(135deg, #1abc9c 0%, #3498db 50%, #9b59b6 100%)",
+        emoji: "🧠",
+        link: "QuizGame.html",
+        categories: ["puzzle", "free"],
+        year: "2025",
+        rating: "7+",
+        match: 84,
+      },
+      {
+        id: 17,
+        title: "Dino Runner",
+        desc: "Comme le jeu du dinosaure de Chrome ! Sautez par-dessus les cactus et les ptérodactyles.",
+        image: null,
+        gradient: "linear-gradient(135deg, #bdc3c7 0%, #ecf0f1 50%, #95a5a6 100%)",
+        emoji: "🦕",
+        link: "DinoRunner.html",
+        categories: ["arcade", "free", "populaire"],
+        year: "2025",
+        rating: "3+",
+        match: 91,
+      },
+      {
+        id: 18,
+        title: "Bataille Navale",
+        desc: "Placez vos navires et coulez la flotte ennemie ! Le jeu de stratégie naval classique contre l'IA.",
+        image: null,
+        gradient: "linear-gradient(135deg, #0f3460 0%, #1a5276 50%, #2980b9 100%)",
+        emoji: "🚢",
+        link: "BatailleNavale.html",
+        categories: ["strategie", "populaire"],
+        year: "2025",
+        rating: "7+",
+        match: 88,
+      },
+    ];
+
+    const ROWS = [
+      { title: "🔥 Tendances du moment", filter: g => g.categories.includes("tendance") },
+      { title: "⭐ Les plus populaires", filter: g => g.categories.includes("populaire") },
+      { title: "🕹️ Arcade", filter: g => g.categories.includes("arcade") },
+      { title: "🧩 Puzzle & Réflexion", filter: g => g.categories.includes("puzzle") },
+      { title: "⚔️ Action & Aventure", filter: g => g.categories.includes("action") || g.categories.includes("aventure") },
+      { title: "♟️ Stratégie", filter: g => g.categories.includes("strategie") },
+      { title: "🆓 Free to Play", filter: g => g.categories.includes("free") },
+    ];
+
+    const heroGames = GAMES.filter(g => g.categories.includes("tendance") || g.match >= 95).slice(0, 5);
+    let currentHero = 0;
+    let heroInterval;
+
+    function renderHero(index) {
+      const g = heroGames[index];
+      const hero = document.getElementById('heroBanner');
+      if (g.image) {
+        hero.style.backgroundImage = `url('${g.image}')`;
+      } else {
+        hero.style.backgroundImage = g.gradient.replace('linear-gradient', 'linear-gradient');
+        hero.style.background = g.gradient;
+      }
+      document.getElementById('heroTag').textContent = g.categories.includes('nouveau') ? 'Nouveau' : g.categories.includes('tendance') ? 'Tendance' : 'Populaire';
+      document.getElementById('heroTitle').textContent = g.title;
+      document.getElementById('heroDesc').textContent = g.desc;
+      document.querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === index));
+    }
+
+    function initHero() {
+      const indicators = document.getElementById('heroIndicators');
+      heroGames.forEach((_, i) => {
+        const dot = document.createElement('button');
+        dot.className = 'hero-dot' + (i === 0 ? ' active' : '');
+        dot.onclick = () => { currentHero = i; renderHero(i); resetHeroTimer(); };
+        indicators.appendChild(dot);
+      });
+      renderHero(0);
+      startHeroTimer();
+    }
+
+    function startHeroTimer() {
+      heroInterval = setInterval(() => {
+        currentHero = (currentHero + 1) % heroGames.length;
+        renderHero(currentHero);
+      }, 6000);
+    }
+
+    function resetHeroTimer() { clearInterval(heroInterval); startHeroTimer(); }
+
+    function playHeroGame() {
+      window.location.href = heroGames[currentHero].link;
+    }
+
+    function openHeroModal() {
+      openModal(heroGames[currentHero]);
+    }
+
+    function createCardImage(game) {
+      if (game.image) {
+        return `<img class="card-img" src="${game.image}" alt="${game.title}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                <div class="card-gradient" style="display:none;background:${game.gradient}">${game.emoji}</div>`;
+      }
+      return `<div class="card-gradient" style="background:${game.gradient}">${game.emoji}</div>`;
+    }
+
+    function badgeClass(game) {
+      if (game.categories.includes('nouveau') || game.categories.includes('tendance')) return 'badge-red';
+      if (game.categories.includes('free')) return 'badge-green';
+      return 'badge-blue';
+    }
+
+    function badgeLabel(game) {
+      if (game.categories.includes('nouveau')) return 'Nouveau';
+      if (game.categories.includes('tendance')) return 'Tendance';
+      if (game.categories.includes('free')) return 'Free';
+      return game.year;
+    }
+
+    function renderCard(game) {
+      const card = document.createElement('div');
+      card.className = 'game-card';
+      card.innerHTML = `
+        ${createCardImage(game)}
+        <div class="card-info">
+          <div class="card-title">${game.title}</div>
+          <div class="card-meta">
+            <span class="card-match">${game.match}% Match</span>
+            <span class="card-badge ${badgeClass(game)}">${badgeLabel(game)}</span>
+            <span class="card-badge badge-yellow">${game.rating}</span>
+          </div>
+        </div>
+      `;
+      card.addEventListener('click', () => openModal(game));
+      return card;
+    }
+
+    function renderRows(filterCat) {
+      const main = document.getElementById('mainContent');
+      main.innerHTML = '';
+
+      const rows = filterCat === 'all' ? ROWS : ROWS.filter(r => {
+        const games = GAMES.filter(r.filter);
+        return games.some(g => g.categories.includes(filterCat));
+      });
+
+      rows.forEach(row => {
+        let games = GAMES.filter(row.filter);
+        if (filterCat !== 'all') {
+          games = games.filter(g => g.categories.includes(filterCat));
+        }
+        if (games.length === 0) return;
+
+        const section = document.createElement('section');
+        section.className = 'content-section';
+        section.innerHTML = `
+          <h2 class="section-title">${row.title} <span class="arrow">›</span></h2>
+          <div class="row-wrapper">
+            <button class="scroll-btn left" onclick="scrollRow(this, -1)">‹</button>
+            <div class="scroll-row"></div>
+            <button class="scroll-btn right" onclick="scrollRow(this, 1)">›</button>
+          </div>
+        `;
+
+        const scrollRow = section.querySelector('.scroll-row');
+        games.forEach(g => scrollRow.appendChild(renderCard(g)));
+        main.appendChild(section);
+      });
+    }
+
+    function scrollRow(btn, dir) {
+      const row = btn.parentElement.querySelector('.scroll-row');
+      row.scrollBy({ left: dir * 600, behavior: 'smooth' });
+    }
+
+
+    function filterCategory(cat) {
+      document.querySelectorAll('.nav-links a').forEach(a => {
+        a.classList.toggle('active', a.dataset.filter === cat);
+      });
+      renderRows(cat);
+    }
+
+    document.querySelectorAll('.nav-links a').forEach(a => {
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        filterCategory(a.dataset.filter);
+      });
+    });
+
+    function openModal(game) {
+      const overlay = document.getElementById('modalOverlay');
+      const heroDiv = document.getElementById('modalHero');
+      if (game.image) {
+        heroDiv.innerHTML = `<img src="${game.image}" alt="${game.title}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                             <div class="card-gradient" style="display:none;background:${game.gradient};height:100%">${game.emoji}</div>`;
+      } else {
+        heroDiv.innerHTML = `<div class="card-gradient" style="background:${game.gradient};height:100%">${game.emoji}</div>`;
+      }
+      document.getElementById('modalTitle').textContent = game.title;
+      document.getElementById('modalMeta').innerHTML = `
+        <span class="card-match" style="font-size:0.85rem">${game.match}% Match</span>
+        <span class="card-badge ${badgeClass(game)}" style="font-size:0.7rem">${badgeLabel(game)}</span>
+        <span class="card-badge badge-yellow" style="font-size:0.7rem">${game.rating}</span>
+        <span style="color:#888;font-size:0.8rem">${game.year}</span>
+        <span style="color:#888;font-size:0.8rem">${game.categories.map(c => c.charAt(0).toUpperCase()+c.slice(1)).join(' · ')}</span>
+      `;
+      document.getElementById('modalDesc').textContent = game.desc;
+      document.getElementById('modalPlayLink').href = game.link;
+      overlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function navigateToGame(e) {
+      e.preventDefault();
+      const link = document.getElementById('modalPlayLink').getAttribute('href');
+      if (link && link !== '#') {
+        window.location.href = link;
+      }
+    }
+
+    function toggleSearch() {
+      const overlay = document.getElementById('searchOverlay');
+      overlay.classList.toggle('open');
+      if (overlay.classList.contains('open')) {
+        document.getElementById('searchInput').focus();
+        document.body.style.overflow = 'hidden';
+      } else {
+        document.body.style.overflow = '';
+        document.getElementById('searchInput').value = '';
+        document.getElementById('searchResults').innerHTML = '';
+      }
+    }
+
+    function performSearch(query) {
+      const container = document.getElementById('searchResults');
+      if (!query.trim()) { container.innerHTML = ''; return; }
+      const q = query.toLowerCase();
+      const results = GAMES.filter(g =>
+        g.title.toLowerCase().includes(q) ||
+        g.desc.toLowerCase().includes(q) ||
+        g.categories.some(c => c.includes(q))
+      );
+      container.innerHTML = '';
+      if (results.length === 0) {
+        container.innerHTML = '<p style="color:#888;grid-column:1/-1;text-align:center;padding:3rem;">Aucun jeu trouvé 😢</p>';
+        return;
+      }
+      results.forEach(g => {
+        const card = document.createElement('div');
+        card.className = 'search-card';
+        card.innerHTML = `
+          ${g.image ? `<img src="${g.image}" alt="${g.title}" loading="lazy">` : `<div class="card-gradient" style="background:${g.gradient}">${g.emoji}</div>`}
+          <div class="search-card-title">${g.title}</div>
+        `;
+        card.onclick = () => { toggleSearch(); openModal(g); };
+        container.appendChild(card);
+      });
+    }
+
+
+    function toggleMobileNav() {
+      document.getElementById('mobileNav').classList.toggle('open');
+    }
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 50);
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeModal();
+        if (document.getElementById('searchOverlay').classList.contains('open')) toggleSearch();
+        if (document.getElementById('mobileNav').classList.contains('open')) toggleMobileNav();
+      }
+    });
+
+    initHero();
+    renderRows('all');
+  </script>
+</body>
+</html>

@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Sudoku Master</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%230f172a' width='100' height='100' rx='20'/><text x='50' y='68' text-anchor='middle' font-size='50' fill='%2338bdf8'>9</text></svg>">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+* { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+html, body { overscroll-behavior: none; font-family: 'Inter', sans-serif; }
+body { background: #0f172a; min-height: 100dvh; }
+
+.sudoku-cell {
+  width: 100%; aspect-ratio: 1;
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(14px, 4vw, 24px); font-weight: 600;
+  cursor: pointer; transition: all 0.15s ease;
+  position: relative; user-select: none;
+}
+.sudoku-cell.given { color: #e2e8f0; font-weight: 800; }
+.sudoku-cell.user-input { color: #38bdf8; }
+.sudoku-cell.selected { background: rgba(56,189,248,0.25) !important; }
+.sudoku-cell.highlighted { background: rgba(56,189,248,0.08); }
+.sudoku-cell.conflict { color: #f87171 !important; animation: shake 0.3s ease; }
+.sudoku-cell.hint-cell { animation: hintPulse 0.6s ease; }
+
+.border-r-thick { border-right: 2px solid #475569 !important; }
+.border-b-thick { border-bottom: 2px solid #475569 !important; }
+
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+@keyframes hintPulse {
+  0% { transform: scale(0.5); opacity: 0; }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes circleReveal {
+  0% { stroke-dashoffset: 880; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes celebratePulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.9; }
+}
+@keyframes confetti {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(-200px) rotate(720deg); opacity: 0; }
+}
+.circle-anim { animation: circleReveal 2s ease forwards; }
+.celebrate { animation: celebratePulse 1s ease infinite; }
+
+.tab-btn { transition: all 0.2s ease; }
+.tab-btn.active { background: #1e293b; color: #38bdf8; border-color: #38bdf8; }
+
+.num-btn {
+  transition: all 0.1s ease;
+}
+.num-btn:active { transform: scale(0.92); }
+.num-btn.completed { opacity: 0.3; pointer-events: none; }
+
+.difficulty-btn { transition: all 0.2s ease; }
+.difficulty-btn:hover { transform: translateY(-2px); }
+.difficulty-btn.selected { ring: 2px solid #38bdf8; }
+
+#completion-overlay {
+  backdrop-filter: blur(12px);
+}
+
+.toggle-track {
+  width: 48px; height: 26px; border-radius: 13px;
+  background: #334155; transition: background 0.3s ease;
+  cursor: pointer; position: relative;
+}
+.toggle-track.active { background: #38bdf8; }
+.toggle-thumb {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: white; position: absolute; top: 2px; left: 2px;
+  transition: transform 0.3s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.toggle-track.active .toggle-thumb { transform: translateX(22px); }
+
+.solve-cell { animation: solvePop 0.3s ease; }
+@keyframes solvePop {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.3); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.level-bar { transition: width 0.5s ease; }
+
+/* Safe area for iOS */
+@supports (padding-top: env(safe-area-inset-top)) {
+  body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+}
+</style>
+</head>
+<body class="text-slate-200">
+
+<!-- TAB NAVIGATION -->
+<div class="fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 backdrop-blur border-t border-slate-700 flex" style="padding-bottom: env(safe-area-inset-bottom, 8px);">
+  <button onclick="switchTab('game')" id="tab-game" class="tab-btn active flex-1 flex flex-col items-center py-2 text-xs border-t-2 border-transparent">
+    <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+    Jeu
+  </button>
+  <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn flex-1 flex flex-col items-center py-2 text-xs border-t-2 border-transparent text-slate-400">
+    <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+    Stats
+  </button>
+  <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn flex-1 flex flex-col items-center py-2 text-xs border-t-2 border-transparent text-slate-400">
+    <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    Réglages
+  </button>
+</div>
+
+<!-- GAME TAB -->
+<div id="page-game" class="pb-24">
+  <!-- Header -->
+  <div class="px-4 pt-4 pb-2">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700 hover:bg-slate-700 hover:border-sky-500/50 transition-all active:scale-95" title="Accueil">
+          <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z"/></svg>
+        </a>
+        <div>
+        <h1 class="text-2xl font-bold bg-gradient-to-r from-sky-400 to-blue-500 bg-clip-text text-transparent">Sudoku Master</h1>
+        <div class="flex items-center gap-2 mt-1">
+          <span class="text-xs text-slate-400">Niveau</span>
+          <span id="player-level" class="text-sm font-bold text-sky-400">1</span>
+          <div class="w-24 h-2 bg-slate-700 rounded-full overflow-hidden">
+            <div id="xp-bar" class="level-bar h-full bg-gradient-to-r from-sky-500 to-blue-500 rounded-full" style="width:0%"></div>
+          </div>
+          <span id="xp-text" class="text-xs text-slate-500">0/100</span>
+        </div>
+      </div>
+      </div>
+      <div class="text-right">
+        <div id="timer" class="text-xl font-mono font-bold text-slate-300">00:00</div>
+        <div id="difficulty-label" class="text-xs text-sky-400 font-medium">Facile</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Difficulty Selection -->
+  <div class="px-4 py-2 flex gap-2">
+    <button onclick="newGame('easy')" class="difficulty-btn flex-1 py-2 rounded-lg text-xs font-semibold bg-green-500/20 text-green-400 border border-green-500/30 hover:bg-green-500/30">Facile</button>
+    <button onclick="newGame('medium')" class="difficulty-btn flex-1 py-2 rounded-lg text-xs font-semibold bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 hover:bg-yellow-500/30">Moyen</button>
+    <button onclick="newGame('hard')" class="difficulty-btn flex-1 py-2 rounded-lg text-xs font-semibold bg-orange-500/20 text-orange-400 border border-orange-500/30 hover:bg-orange-500/30">Difficile</button>
+    <button onclick="newGame('expert')" class="difficulty-btn flex-1 py-2 rounded-lg text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30">Expert</button>
+  </div>
+
+  <!-- Sudoku Grid -->
+  <div class="px-3 py-2">
+    <div id="sudoku-grid" class="grid grid-cols-9 border-2 border-slate-500 rounded-xl overflow-hidden bg-slate-800/50 mx-auto" style="max-width: 420px;">
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="px-4 py-2">
+    <!-- Number Pad -->
+    <div class="grid grid-cols-9 gap-1.5 mb-3 mx-auto" style="max-width: 420px;">
+      <button onclick="inputNumber(1)" id="num-1" class="num-btn py-2.5 rounded-lg bg-slate-700/80 text-slate-200 font-bold text-lg hover:bg-slate-600 active:bg-sky-600">1</button>
+      <button onclick="inputNumber(2)" id="num-2" class="num-btn py-2.5 rounded-lg bg-slate-700/80 text-slate-200 font-bold text-lg hover:bg-slate-600 active:bg-sky-600">2</button>
+      <button onclick="inputNumber(3)" id="num-3" class="num-btn py-2.5 rounded-lg bg-slate-700/80 text-slate-200 font-bold text-lg hover:bg-slate-600 active:bg-sky-600">3</button>
+      <button onclick="inputNumber(4)" id="num-4" class="num-btn py-2.5 rounded-lg bg-slate-700/80 text-slate-200 font-bold text-lg hover:bg-slate-600 active:bg-sky-600">4</button>
+      <button onclick="inputNumber(5)" id="num-5" class="num-btn py-2.5 rounded-lg bg-slate-700/80 text-slate-200 font-bold text-lg hover:bg-slate-600 active:bg-sky-600">5</button>
+      <button onclick="inputNumber(6)" id="num-6" class="num-btn py-2.5 rounded-lg bg-slate-700/80 text-slate-200 font-bold text-lg hover:bg-slate-600 active:bg-sky-600">6</button>
+      <button onclick="inputNumber(7)" id="num-7" class="num-btn py-2.5 rounded-lg bg-slate-700/80 text-slate-200 font-bold text-lg hover:bg-slate-600 active:bg-sky-600">7</button>
+      <button onclick="inputNumber(8)" id="num-8" class="num-btn py-2.5 rounded-lg bg-slate-700/80 text-slate-200 font-bold text-lg hover:bg-slate-600 active:bg-sky-600">8</button>
+      <button onclick="inputNumber(9)" id="num-9" class="num-btn py-2.5 rounded-lg bg-slate-700/80 text-slate-200 font-bold text-lg hover:bg-slate-600 active:bg-sky-600">9</button>
+    </div>
+    <!-- Action Buttons -->
+    <div class="flex gap-2 mx-auto" style="max-width: 420px;">
+      <button onclick="eraseCell()" class="flex-1 py-2.5 rounded-lg bg-slate-700/60 text-slate-300 text-sm font-medium flex items-center justify-center gap-1 hover:bg-slate-600">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        Effacer
+      </button>
+      <button onclick="getHint()" id="hint-btn" class="flex-1 py-2.5 rounded-lg bg-sky-500/20 text-sky-400 text-sm font-medium flex items-center justify-center gap-1 hover:bg-sky-500/30 border border-sky-500/30">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+        Indice (∞)
+      </button>
+      <button onclick="undoMove()" class="flex-1 py-2.5 rounded-lg bg-slate-700/60 text-slate-300 text-sm font-medium flex items-center justify-center gap-1 hover:bg-slate-600">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 10h10a5 5 0 015 5v2M3 10l4-4M3 10l4 4"/></svg>
+        Annuler
+      </button>
+      <button onclick="autoSolve()" class="flex-1 py-2.5 rounded-lg bg-purple-500/20 text-purple-400 text-sm font-medium flex items-center justify-center gap-1 hover:bg-purple-500/30 border border-purple-500/30">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Résoudre
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- STATS TAB -->
+<div id="page-stats" class="pb-24 hidden">
+  <div class="px-4 pt-6">
+    <h2 class="text-2xl font-bold mb-6 bg-gradient-to-r from-sky-400 to-blue-500 bg-clip-text text-transparent">Statistiques</h2>
+    
+    <div class="grid grid-cols-2 gap-3 mb-6">
+      <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700">
+        <div class="text-3xl font-bold text-sky-400" id="stat-total">0</div>
+        <div class="text-xs text-slate-400 mt-1">Sudoku complétés</div>
+      </div>
+      <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700">
+        <div class="text-3xl font-bold text-green-400" id="stat-best-time">--:--</div>
+        <div class="text-xs text-slate-400 mt-1">Meilleur temps</div>
+      </div>
+      <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700">
+        <div class="text-3xl font-bold text-yellow-400" id="stat-streak">0</div>
+        <div class="text-xs text-slate-400 mt-1">Série en cours</div>
+      </div>
+      <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700">
+        <div class="text-3xl font-bold text-purple-400" id="stat-level">1</div>
+        <div class="text-xs text-slate-400 mt-1">Niveau actuel</div>
+      </div>
+    </div>
+
+    <h3 class="text-lg font-semibold mb-3 text-slate-300">Par difficulté</h3>
+    <div class="space-y-3">
+      <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700 flex justify-between items-center">
+        <div>
+          <div class="text-sm font-medium text-green-400">Facile</div>
+          <div class="text-xs text-slate-500">Meilleur: <span id="stat-easy-best">--:--</span></div>
+        </div>
+        <div class="text-2xl font-bold text-slate-300" id="stat-easy-count">0</div>
+      </div>
+      <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700 flex justify-between items-center">
+        <div>
+          <div class="text-sm font-medium text-yellow-400">Moyen</div>
+          <div class="text-xs text-slate-500">Meilleur: <span id="stat-medium-best">--:--</span></div>
+        </div>
+        <div class="text-2xl font-bold text-slate-300" id="stat-medium-count">0</div>
+      </div>
+      <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700 flex justify-between items-center">
+        <div>
+          <div class="text-sm font-medium text-orange-400">Difficile</div>
+          <div class="text-xs text-slate-500">Meilleur: <span id="stat-hard-best">--:--</span></div>
+        </div>
+        <div class="text-2xl font-bold text-slate-300" id="stat-hard-count">0</div>
+      </div>
+      <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700 flex justify-between items-center">
+        <div>
+          <div class="text-sm font-medium text-red-400">Expert</div>
+          <div class="text-xs text-slate-500">Meilleur: <span id="stat-expert-best">--:--</span></div>
+        </div>
+        <div class="text-2xl font-bold text-slate-300" id="stat-expert-count">0</div>
+      </div>
+    </div>
+
+    <button onclick="resetStats()" class="mt-6 w-full py-3 rounded-xl bg-red-500/20 text-red-400 border border-red-500/30 font-medium text-sm">Réinitialiser les statistiques</button>
+  </div>
+</div>
+
+<!-- SETTINGS TAB -->
+<div id="page-settings" class="pb-24 hidden">
+  <div class="px-4 pt-6">
+    <h2 class="text-2xl font-bold mb-6 bg-gradient-to-r from-sky-400 to-blue-500 bg-clip-text text-transparent">Réglages</h2>
+    
+    <div class="space-y-4">
+      <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700">
+        <h3 class="text-sm font-semibold text-slate-300 mb-4">Audio</h3>
+        
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <div class="text-sm text-slate-200">Effets sonores</div>
+            <div class="text-xs text-slate-500">Son lors de la saisie d'un chiffre</div>
+          </div>
+          <div class="toggle-track active" id="toggle-sfx" onclick="toggleSFX()">
+            <div class="toggle-thumb"></div>
+          </div>
+        </div>
+        
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm text-slate-200">Musique ambiante</div>
+            <div class="text-xs text-slate-500">Musique jazz d'ascenseur 🎷</div>
+          </div>
+          <div class="toggle-track" id="toggle-music" onclick="toggleMusic()">
+            <div class="toggle-thumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700">
+        <h3 class="text-sm font-semibold text-slate-300 mb-4">Gameplay</h3>
+        
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <div class="text-sm text-slate-200">Surbrillance des conflits</div>
+            <div class="text-xs text-slate-500">Afficher les erreurs en temps réel</div>
+          </div>
+          <div class="toggle-track active" id="toggle-conflicts" onclick="toggleConflicts()">
+            <div class="toggle-thumb"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-sm text-slate-200">Chronomètre</div>
+            <div class="text-xs text-slate-500">Afficher le temps écoulé</div>
+          </div>
+          <div class="toggle-track active" id="toggle-timer" onclick="toggleTimer()">
+            <div class="toggle-thumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700">
+        <h3 class="text-sm font-semibold text-slate-300 mb-2">À propos</h3>
+        <p class="text-xs text-slate-500">Sudoku Master v1.0</p>
+        <p class="text-xs text-slate-500 mt-1">Ajoutez à l'écran d'accueil pour une expérience native iOS.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COMPLETION OVERLAY -->
+<div id="completion-overlay" class="fixed inset-0 z-[100] bg-slate-900/80 flex items-center justify-center hidden">
+  <div class="text-center px-6">
+    <svg id="circle-svg" width="200" height="200" class="mx-auto mb-6">
+      <circle cx="100" cy="100" r="90" fill="none" stroke="#1e293b" stroke-width="6"/>
+      <circle id="circle-progress" cx="100" cy="100" r="90" fill="none" stroke="url(#circleGrad)" stroke-width="6" stroke-linecap="round"
+        stroke-dasharray="565.48" stroke-dashoffset="565.48" transform="rotate(-90 100 100)"/>
+      <defs>
+        <linearGradient id="circleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8"/>
+          <stop offset="100%" stop-color="#818cf8"/>
+        </linearGradient>
+      </defs>
+      <text x="100" y="95" text-anchor="middle" fill="#38bdf8" font-size="20" font-weight="bold" id="circle-emoji">🎉</text>
+      <text x="100" y="120" text-anchor="middle" fill="#94a3b8" font-size="14" id="circle-time"></text>
+    </svg>
+    <h2 class="text-3xl font-bold text-white mb-2 celebrate" id="completion-title">Félicitations !</h2>
+    <p class="text-slate-400 mb-2" id="completion-subtitle">Sudoku complété</p>
+    <p class="text-sky-400 font-semibold mb-6" id="completion-xp">+25 XP</p>
+    <div id="confetti-container" class="fixed inset-0 pointer-events-none z-[101]"></div>
+    <button onclick="closeCompletion()" class="px-8 py-3 rounded-xl bg-sky-500 text-white font-semibold text-sm hover:bg-sky-400 transition">Continuer</button>
+  </div>
+</div>
+
+<script>
+// ===================== STATE =====================
+let board = [], solution = [], given = [], selected = null;
+let difficulty = 'easy', timerSeconds = 0, timerInterval = null, gameActive = false;
+let hintsRemaining = 3, moveHistory = [];
+let audioCtx = null, musicOsc = null, musicGain = null, musicPlaying = false;
+
+let settings = {
+  sfx: true,
+  music: false,
+  conflicts: true,
+  timer: true
+};
+
+let stats = {
+  total: 0, streak: 0, level: 1, xp: 0,
+  bestTime: null,
+  easy: { count: 0, best: null },
+  medium: { count: 0, best: null },
+  hard: { count: 0, best: null },
+  expert: { count: 0, best: null }
+};
+
+// Load saved data
+try {
+  const saved = JSON.parse(localStorage.getItem('sudoku-stats'));
+  if (saved) stats = { ...stats, ...saved };
+  const savedSettings = JSON.parse(localStorage.getItem('sudoku-settings'));
+  if (savedSettings) settings = { ...settings, ...savedSettings };
+} catch(e) {}
+
+// ===================== AUDIO ENGINE =====================
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function playTone(freq, duration, type = 'sine', vol = 0.15) {
+  if (!settings.sfx || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+function playPlaceSound() {
+  playTone(520, 0.12, 'sine', 0.12);
+  setTimeout(() => playTone(780, 0.1, 'sine', 0.08), 50);
+}
+
+function playErrorSound() {
+  playTone(200, 0.2, 'square', 0.1);
+  setTimeout(() => playTone(160, 0.3, 'square', 0.08), 100);
+}
+
+function playHintSound() {
+  playTone(660, 0.15, 'sine', 0.1);
+  setTimeout(() => playTone(880, 0.15, 'sine', 0.1), 100);
+  setTimeout(() => playTone(1100, 0.2, 'sine', 0.08), 200);
+}
+
+function playCompleteSound() {
+  const notes = [523, 659, 784, 1047];
+  notes.forEach((n, i) => {
+    setTimeout(() => playTone(n, 0.4, 'sine', 0.12), i * 150);
+  });
+}
+
+function playEraseSound() {
+  playTone(330, 0.1, 'sine', 0.08);
+}
+
+// ===================== ELEVATOR JAZZ MUSIC =====================
+let elevatorMusicTimeout = null;
+
+function startMusic() {
+  if (!audioCtx || musicPlaying) return;
+  musicPlaying = true;
+
+  // Jazz chord voicings (root, 3rd, 5th, 7th, 9th) - smooth jazzy elevator feel
+  const jazzChords = [
+    // Cmaj7 -> Dm7 -> Em7 -> Fmaj7 -> G7 -> Am7 -> Dm7 -> G7
+    { chord: [130.81, 164.81, 196.00, 246.94, 293.66], bass: [65.41, 82.41, 73.42, 65.41] },  // Cmaj9
+    { chord: [146.83, 174.61, 220.00, 261.63, 329.63], bass: [73.42, 82.41, 87.31, 73.42] },  // Dm9
+    { chord: [164.81, 196.00, 246.94, 293.66, 369.99], bass: [82.41, 73.42, 65.41, 82.41] },  // Em9
+    { chord: [174.61, 220.00, 261.63, 329.63, 392.00], bass: [87.31, 82.41, 73.42, 87.31] },  // Fmaj9
+    { chord: [196.00, 246.94, 293.66, 349.23, 440.00], bass: [98.00, 82.41, 73.42, 98.00] },  // G9
+    { chord: [220.00, 261.63, 329.63, 392.00, 493.88], bass: [110.00, 98.00, 87.31, 110.00] }, // Am9
+    { chord: [146.83, 174.61, 220.00, 261.63, 329.63], bass: [73.42, 65.41, 82.41, 73.42] },  // Dm9
+    { chord: [196.00, 246.94, 293.66, 349.23, 440.00], bass: [98.00, 87.31, 82.41, 98.00] },  // G9
+  ];
+
+  // Pentatonic melody notes for smooth jazz licks
+  const melodyNotes = [
+    523.25, 587.33, 659.25, 783.99, 880.00,
+    1046.50, 987.77, 880.00, 783.99, 659.25,
+    587.33, 523.25, 493.88, 440.00, 392.00,
+    440.00, 523.25, 587.33, 659.25, 587.33
+  ];
+
+  let chordIndex = 0;
+  let melodyIndex = 0;
+  const beatDuration = 0.5; // seconds per beat
+  const chordDuration = beatDuration * 4; // 4 beats per chord
+
+  function playElevatorBar() {
+    if (!musicPlaying || !settings.music) { musicPlaying = false; return; }
+
+    const now = audioCtx.currentTime;
+    const progression = jazzChords[chordIndex % jazzChords.length];
+
+    // ---- WARM PAD CHORD (electric piano feel) ----
+    progression.chord.forEach((freq, i) => {
+      // Main warm tone
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.018, now + 0.3);
+      gain.gain.setValueAtTime(0.015, now + chordDuration * 0.6);
+      gain.gain.linearRampToValueAtTime(0, now + chordDuration + 0.5);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + chordDuration + 0.6);
+
+      // Subtle overtone for warmth (rhodes-like)
+      const osc2 = audioCtx.createOscillator();
+      const gain2 = audioCtx.createGain();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * 2, now);
+      gain2.gain.setValueAtTime(0, now);
+      gain2.gain.linearRampToValueAtTime(0.006, now + 0.1);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + chordDuration * 0.8);
+      osc2.connect(gain2);
+      gain2.connect(audioCtx.destination);
+      osc2.start(now);
+      osc2.stop(now + chordDuration + 0.2);
+    });
+
+    // ---- WALKING BASS LINE ----
+    progression.bass.forEach((bassFreq, beatIdx) => {
+      const bassStart = now + beatIdx * beatDuration;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(bassFreq, bassStart);
+      // Slight slide between notes
+      if (beatIdx < 3) {
+        osc.frequency.linearRampToValueAtTime(
+          progression.bass[beatIdx + 1] || bassFreq,
+          bassStart + beatDuration * 0.95
+        );
+      }
+      gain.gain.setValueAtTime(0, bassStart);
+      gain.gain.linearRampToValueAtTime(0.05, bassStart + 0.05);
+      gain.gain.setValueAtTime(0.04, bassStart + beatDuration * 0.4);
+      gain.gain.linearRampToValueAtTime(0.001, bassStart + beatDuration * 0.9);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(bassStart);
+      osc.stop(bassStart + beatDuration + 0.1);
+
+      // Bass body (sub harmonic)
+      const sub = audioCtx.createOscillator();
+      const subGain = audioCtx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(bassFreq * 0.5, bassStart);
+      subGain.gain.setValueAtTime(0, bassStart);
+      subGain.gain.linearRampToValueAtTime(0.025, bassStart + 0.04);
+      subGain.gain.linearRampToValueAtTime(0.001, bassStart + beatDuration * 0.7);
+      sub.connect(subGain);
+      subGain.connect(audioCtx.destination);
+      sub.start(bassStart);
+      sub.stop(bassStart + beatDuration + 0.1);
+    });
+
+    // ---- SOFT BRUSHED HI-HAT (subtle rhythm) ----
+    for (let beat = 0; beat < 4; beat++) {
+      const hatTime = now + beat * beatDuration;
+      // Use noise-like effect with high-freq oscillator
+      const hatOsc = audioCtx.createOscillator();
+      const hatGain = audioCtx.createGain();
+      hatOsc.type = 'square';
+      hatOsc.frequency.setValueAtTime(6000 + Math.random() * 4000, hatTime);
+      const hatVol = beat % 2 === 0 ? 0.008 : 0.004; // accent on beats 1 & 3
+      hatGain.gain.setValueAtTime(hatVol, hatTime);
+      hatGain.gain.exponentialRampToValueAtTime(0.0001, hatTime + 0.06);
+      hatOsc.connect(hatGain);
+      hatGain.connect(audioCtx.destination);
+      hatOsc.start(hatTime);
+      hatOsc.stop(hatTime + 0.08);
+
+      // Swing feel - add off-beat ghost hat
+      if (Math.random() > 0.4) {
+        const swingTime = hatTime + beatDuration * 0.66;
+        const swOsc = audioCtx.createOscillator();
+        const swGain = audioCtx.createGain();
+        swOsc.type = 'square';
+        swOsc.frequency.setValueAtTime(7000 + Math.random() * 3000, swingTime);
+        swGain.gain.setValueAtTime(0.003, swingTime);
+        swGain.gain.exponentialRampToValueAtTime(0.0001, swingTime + 0.04);
+        swOsc.connect(swGain);
+        swGain.connect(audioCtx.destination);
+        swOsc.start(swingTime);
+        swOsc.stop(swingTime + 0.06);
+      }
+    }
+
+    // ---- SMOOTH MELODY LINE (random jazz licks) ----
+    if (Math.random() > 0.25) { // 75% chance of melody in each bar
+      const melodyBeats = Math.random() > 0.5 ? [0, 1.5, 2.5] : [0.5, 1, 2, 3];
+      melodyBeats.forEach(beat => {
+        if (Math.random() > 0.35) {
+          const mTime = now + beat * beatDuration;
+          const noteIdx = melodyIndex % melodyNotes.length;
+          // Sometimes jump, sometimes step
+          melodyIndex += Math.random() > 0.5 ? 1 : Math.floor(Math.random() * 3);
+          const freq = melodyNotes[noteIdx];
+
+          // Smooth vibraphone/flute tone
+          const mOsc = audioCtx.createOscillator();
+          const mGain = audioCtx.createGain();
+          mOsc.type = 'sine';
+          mOsc.frequency.setValueAtTime(freq, mTime);
+          // Gentle vibrato
+          const vibrato = audioCtx.createOscillator();
+          const vibratoGain = audioCtx.createGain();
+          vibrato.type = 'sine';
+          vibrato.frequency.setValueAtTime(4.5, mTime); // slow vibrato
+          vibratoGain.gain.setValueAtTime(2, mTime); // subtle pitch wobble
+          vibrato.connect(vibratoGain);
+          vibratoGain.connect(mOsc.frequency);
+          vibrato.start(mTime);
+          vibrato.stop(mTime + beatDuration * 1.8);
+
+          const noteDur = beatDuration * (0.8 + Math.random() * 0.8);
+          mGain.gain.setValueAtTime(0, mTime);
+          mGain.gain.linearRampToValueAtTime(0.022, mTime + 0.04);
+          mGain.gain.setValueAtTime(0.018, mTime + noteDur * 0.3);
+          mGain.gain.exponentialRampToValueAtTime(0.001, mTime + noteDur);
+          mOsc.connect(mGain);
+          mGain.connect(audioCtx.destination);
+          mOsc.start(mTime);
+          mOsc.stop(mTime + noteDur + 0.1);
+
+          // Soft harmonic shimmer
+          const shimmer = audioCtx.createOscillator();
+          const shimGain = audioCtx.createGain();
+          shimmer.type = 'sine';
+          shimmer.frequency.setValueAtTime(freq * 3, mTime);
+          shimGain.gain.setValueAtTime(0.004, mTime);
+          shimGain.gain.exponentialRampToValueAtTime(0.0001, mTime + noteDur * 0.5);
+          shimmer.connect(shimGain);
+          shimGain.connect(audioCtx.destination);
+          shimmer.start(mTime);
+          shimmer.stop(mTime + noteDur * 0.6);
+        }
+      });
+    }
+
+    chordIndex++;
+    elevatorMusicTimeout = setTimeout(playElevatorBar, chordDuration * 1000);
+  }
+
+  playElevatorBar();
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  if (elevatorMusicTimeout) {
+    clearTimeout(elevatorMusicTimeout);
+    elevatorMusicTimeout = null;
+  }
+}
+
+// ===================== SUDOKU GENERATOR =====================
+function generateSudoku(diff) {
+  // Generate a complete valid board
+  let b = Array.from({ length: 9 }, () => Array(9).fill(0));
+  fillBoard(b);
+  const sol = b.map(r => [...r]);
+
+  // Remove cells based on difficulty
+  const removeCounts = { easy: 36, medium: 45, hard: 52, expert: 58 };
+  let remove = removeCounts[diff] || 36;
+  let cells = [];
+  for (let i = 0; i < 81; i++) cells.push(i);
+  shuffle(cells);
+
+  for (let i = 0; i < remove && i < cells.length; i++) {
+    const r = Math.floor(cells[i] / 9), c = cells[i] % 9;
+    b[r][c] = 0;
+  }
+
+  return { board: b, solution: sol };
+}
+
+function fillBoard(b) {
+  const empty = findEmpty(b);
+  if (!empty) return true;
+  const [r, c] = empty;
+  const nums = shuffle([1,2,3,4,5,6,7,8,9]);
+  for (const n of nums) {
+    if (isValid(b, r, c, n)) {
+      b[r][c] = n;
+      if (fillBoard(b)) return true;
+      b[r][c] = 0;
+    }
+  }
+  return false;
+}
+
+function findEmpty(b) {
+  for (let r = 0; r < 9; r++)
+    for (let c = 0; c < 9; c++)
+      if (b[r][c] === 0) return [r, c];
+  return null;
+}
+
+function isValid(b, row, col, num) {
+  for (let i = 0; i < 9; i++) {
+    if (b[row][i] === num && i !== col) return false;
+    if (b[i][col] === num && i !== row) return false;
+  }
+  const br = Math.floor(row / 3) * 3, bc = Math.floor(col / 3) * 3;
+  for (let r = br; r < br + 3; r++)
+    for (let c = bc; c < bc + 3; c++)
+      if (b[r][c] === num && (r !== row || c !== col)) return false;
+  return true;
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ===================== GRID RENDERING =====================
+function buildGrid() {
+  const grid = document.getElementById('sudoku-grid');
+  grid.innerHTML = '';
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'sudoku-cell bg-slate-800/40';
+      cell.id = `cell-${r}-${c}`;
+      cell.dataset.row = r;
+      cell.dataset.col = c;
+
+      // Borders for 3x3 boxes
+      let borderClasses = 'border-r border-b border-slate-700/50';
+      if (c === 2 || c === 5) borderClasses += ' border-r-thick';
+      if (r === 2 || r === 5) borderClasses += ' border-b-thick';
+      if (c === 8) borderClasses = borderClasses.replace('border-r ', '').replace(' border-r-thick', '');
+      if (r === 8) borderClasses = borderClasses.replace('border-b ', '').replace(' border-b-thick', '');
+      cell.className += ' ' + borderClasses;
+
+      cell.addEventListener('click', () => selectCell(r, c));
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function renderBoard() {
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const cell = document.getElementById(`cell-${r}-${c}`);
+      const val = board[r][c];
+      cell.textContent = val || '';
+      cell.classList.remove('given', 'user-input', 'conflict', 'hint-cell', 'solve-cell');
+      if (val) {
+        cell.classList.add(given[r][c] ? 'given' : 'user-input');
+      }
+    }
+  }
+  updateHighlights();
+  updateNumButtons();
+}
+
+function updateHighlights() {
+  document.querySelectorAll('.sudoku-cell').forEach(c => {
+    c.classList.remove('selected', 'highlighted', 'conflict');
+  });
+
+  if (selected) {
+    const [sr, sc] = selected;
+    const cell = document.getElementById(`cell-${sr}-${sc}`);
+    cell.classList.add('selected');
+
+    // Highlight row, col, box
+    for (let i = 0; i < 9; i++) {
+      document.getElementById(`cell-${sr}-${i}`).classList.add('highlighted');
+      document.getElementById(`cell-${i}-${sc}`).classList.add('highlighted');
+    }
+    const br = Math.floor(sr / 3) * 3, bc = Math.floor(sc / 3) * 3;
+    for (let r = br; r < br + 3; r++)
+      for (let c = bc; c < bc + 3; c++)
+        document.getElementById(`cell-${r}-${c}`).classList.add('highlighted');
+
+    // Highlight same number
+    const val = board[sr][sc];
+    if (val) {
+      for (let r = 0; r < 9; r++)
+        for (let c = 0; c < 9; c++)
+          if (board[r][c] === val)
+            document.getElementById(`cell-${r}-${c}`).classList.add('highlighted');
+    }
+
+    cell.classList.add('selected');
+  }
+
+  // Show conflicts
+  if (settings.conflicts) {
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (board[r][c] && !given[r][c] && board[r][c] !== solution[r][c]) {
+          document.getElementById(`cell-${r}-${c}`).classList.add('conflict');
+        }
+      }
+    }
+  }
+}
+
+function updateNumButtons() {
+  for (let n = 1; n <= 9; n++) {
+    let count = 0;
+    for (let r = 0; r < 9; r++)
+      for (let c = 0; c < 9; c++)
+        if (board[r][c] === n) count++;
+    const btn = document.getElementById(`num-${n}`);
+    if (count >= 9) btn.classList.add('completed');
+    else btn.classList.remove('completed');
+  }
+}
+
+// ===================== GAME LOGIC =====================
+function selectCell(r, c) {
+  initAudio();
+  selected = [r, c];
+  updateHighlights();
+  playTone(440, 0.06, 'sine', 0.05);
+}
+
+function inputNumber(num) {
+  if (!selected || !gameActive) return;
+  const [r, c] = selected;
+  if (given[r][c]) return;
+
+  // Save to history
+  moveHistory.push({ r, c, prev: board[r][c] });
+
+  board[r][c] = num;
+
+  if (num === solution[r][c]) {
+    playPlaceSound();
+  } else {
+    playErrorSound();
+  }
+
+  renderBoard();
+  checkCompletion();
+}
+
+function eraseCell() {
+  if (!selected || !gameActive) return;
+  const [r, c] = selected;
+  if (given[r][c] || !board[r][c]) return;
+  moveHistory.push({ r, c, prev: board[r][c] });
+  board[r][c] = 0;
+  playEraseSound();
+  renderBoard();
+}
+
+function undoMove() {
+  if (!moveHistory.length || !gameActive) return;
+  const { r, c, prev } = moveHistory.pop();
+  board[r][c] = prev;
+  selected = [r, c];
+  playEraseSound();
+  renderBoard();
+}
+
+function getHint() {
+  if (!gameActive) return;
+
+  // Find an empty or wrong cell
+  let emptyCells = [];
+  for (let r = 0; r < 9; r++)
+    for (let c = 0; c < 9; c++)
+      if (board[r][c] !== solution[r][c] && !given[r][c])
+        emptyCells.push([r, c]);
+
+  if (!emptyCells.length) return;
+
+  const [r, c] = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+  board[r][c] = solution[r][c];
+  given[r][c] = true; // Lock it in
+  // Indices infinis - pas de décrémentation
+
+  playHintSound();
+  renderBoard();
+
+  const cell = document.getElementById(`cell-${r}-${c}`);
+  cell.classList.add('hint-cell');
+  selected = [r, c];
+  updateHighlights();
+  checkCompletion();
+}
+
+function autoSolve() {
+  if (!gameActive) return;
+  gameActive = false;
+  clearInterval(timerInterval);
+
+  let cellsToFill = [];
+  for (let r = 0; r < 9; r++)
+    for (let c = 0; c < 9; c++)
+      if (board[r][c] !== solution[r][c])
+        cellsToFill.push([r, c]);
+
+  shuffle(cellsToFill);
+
+  cellsToFill.forEach(([r, c], i) => {
+    setTimeout(() => {
+      board[r][c] = solution[r][c];
+      const cell = document.getElementById(`cell-${r}-${c}`);
+      cell.textContent = solution[r][c];
+      cell.classList.remove('user-input');
+      cell.classList.add('user-input', 'solve-cell');
+      playTone(300 + i * 15, 0.1, 'sine', 0.05);
+      updateNumButtons();
+    }, i * 60);
+  });
+}
+
+function checkCompletion() {
+  for (let r = 0; r < 9; r++)
+    for (let c = 0; c < 9; c++)
+      if (board[r][c] !== solution[r][c]) return;
+
+  // COMPLETED!
+  gameActive = false;
+  clearInterval(timerInterval);
+  playCompleteSound();
+
+  const time = timerSeconds;
+  const xpGain = { easy: 15, medium: 25, hard: 40, expert: 60 }[difficulty] || 15;
+
+  // Update stats
+  stats.total++;
+  stats.streak++;
+  stats.xp += xpGain;
+  while (stats.xp >= stats.level * 100) {
+    stats.xp -= stats.level * 100;
+    stats.level++;
+  }
+
+  if (!stats.bestTime || time < stats.bestTime) stats.bestTime = time;
+
+  const diffStats = stats[difficulty];
+  diffStats.count++;
+  if (!diffStats.best || time < diffStats.best) diffStats.best = time;
+
+  saveStats();
+  updateStatsUI();
+  updateLevelUI();
+
+  // Show completion overlay
+  setTimeout(() => showCompletion(time, xpGain), 400);
+}
+
+// ===================== COMPLETION ANIMATION =====================
+function showCompletion(time, xpGain) {
+  const overlay = document.getElementById('completion-overlay');
+  overlay.classList.remove('hidden');
+  document.getElementById('circle-time').textContent = formatTime(time);
+  document.getElementById('completion-xp').textContent = `+${xpGain} XP`;
+
+  const circle = document.getElementById('circle-progress');
+  circle.style.strokeDashoffset = '565.48';
+  void circle.offsetWidth;
+  circle.classList.remove('circle-anim');
+  void circle.offsetWidth;
+  circle.classList.add('circle-anim');
+
+  spawnConfetti();
+}
+
+function closeCompletion() {
+  document.getElementById('completion-overlay').classList.add('hidden');
+  document.getElementById('confetti-container').innerHTML = '';
+}
+
+function spawnConfetti() {
+  const container = document.getElementById('confetti-container');
+  container.innerHTML = '';
+  const colors = ['#38bdf8', '#818cf8', '#f472b6', '#34d399', '#fbbf24', '#fb923c'];
+  for (let i = 0; i < 50; i++) {
+    const div = document.createElement('div');
+    div.style.cssText = `
+      position: absolute;
+      width: ${6 + Math.random() * 8}px;
+      height: ${6 + Math.random() * 8}px;
+      background: ${colors[Math.floor(Math.random() * colors.length)]};
+      border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+      left: ${Math.random() * 100}%;
+      bottom: -20px;
+      animation: confetti ${1.5 + Math.random() * 2}s ease-out forwards;
+      animation-delay: ${Math.random() * 0.5}s;
+    `;
+    container.appendChild(div);
+  }
+}
+
+// ===================== TIMER =====================
+function startTimer() {
+  clearInterval(timerInterval);
+  timerSeconds = 0;
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    if (!gameActive) return;
+    timerSeconds++;
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  document.getElementById('timer').textContent = formatTime(timerSeconds);
+  document.getElementById('timer').style.display = settings.timer ? '' : 'none';
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
+
+// ===================== NEW GAME =====================
+function newGame(diff) {
+  initAudio();
+  difficulty = diff;
+  const data = generateSudoku(diff);
+  board = data.board.map(r => [...r]);
+  solution = data.solution;
+  given = board.map(r => r.map(v => v !== 0));
+  selected = null;
+  moveHistory = [];
+  gameActive = true;
+
+  const labels = { easy: 'Facile', medium: 'Moyen', hard: 'Difficile', expert: 'Expert' };
+  document.getElementById('difficulty-label').textContent = labels[diff];
+
+  buildGrid();
+  renderBoard();
+  startTimer();
+  updateLevelUI();
+
+  if (settings.music && !musicPlaying) startMusic();
+}
+
+// ===================== TABS =====================
+function switchTab(tab) {
+  ['game', 'stats', 'settings'].forEach(t => {
+    document.getElementById(`page-${t}`).classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById(`tab-${t}`);
+    btn.classList.toggle('active', t === tab);
+    btn.classList.toggle('text-slate-400', t !== tab);
+  });
+  if (tab === 'stats') updateStatsUI();
+  if (tab === 'settings') updateSettingsUI();
+}
+
+// ===================== STATS =====================
+function updateStatsUI() {
+  document.getElementById('stat-total').textContent = stats.total;
+  document.getElementById('stat-best-time').textContent = stats.bestTime ? formatTime(stats.bestTime) : '--:--';
+  document.getElementById('stat-streak').textContent = stats.streak;
+  document.getElementById('stat-level').textContent = stats.level;
+
+  ['easy', 'medium', 'hard', 'expert'].forEach(d => {
+    document.getElementById(`stat-${d}-count`).textContent = stats[d].count;
+    document.getElementById(`stat-${d}-best`).textContent = stats[d].best ? formatTime(stats[d].best) : '--:--';
+  });
+}
+
+function updateLevelUI() {
+  document.getElementById('player-level').textContent = stats.level;
+  const xpNeeded = stats.level * 100;
+  const pct = Math.min((stats.xp / xpNeeded) * 100, 100);
+  document.getElementById('xp-bar').style.width = pct + '%';
+  document.getElementById('xp-text').textContent = `${stats.xp}/${xpNeeded}`;
+}
+
+function resetStats() {
+  if (!confirm('Réinitialiser toutes les statistiques ?')) return;
+  stats = { total: 0, streak: 0, level: 1, xp: 0, bestTime: null,
+    easy: { count: 0, best: null }, medium: { count: 0, best: null },
+    hard: { count: 0, best: null }, expert: { count: 0, best: null }
+  };
+  saveStats();
+  updateStatsUI();
+  updateLevelUI();
+}
+
+function saveStats() {
+  localStorage.setItem('sudoku-stats', JSON.stringify(stats));
+}
+
+// ===================== SETTINGS =====================
+function updateSettingsUI() {
+  document.getElementById('toggle-sfx').classList.toggle('active', settings.sfx);
+  document.getElementById('toggle-music').classList.toggle('active', settings.music);
+  document.getElementById('toggle-conflicts').classList.toggle('active', settings.conflicts);
+  document.getElementById('toggle-timer').classList.toggle('active', settings.timer);
+}
+
+function toggleSFX() {
+  initAudio();
+  settings.sfx = !settings.sfx;
+  updateSettingsUI();
+  saveSettings();
+  if (settings.sfx) playPlaceSound();
+}
+
+function toggleMusic() {
+  initAudio();
+  settings.music = !settings.music;
+  if (settings.music) startMusic();
+  else stopMusic();
+  updateSettingsUI();
+  saveSettings();
+}
+
+function toggleConflicts() {
+  settings.conflicts = !settings.conflicts;
+  updateSettingsUI();
+  saveSettings();
+  renderBoard();
+}
+
+function toggleTimer() {
+  settings.timer = !settings.timer;
+  updateSettingsUI();
+  saveSettings();
+  updateTimerDisplay();
+}
+
+function saveSettings() {
+  localStorage.setItem('sudoku-settings', JSON.stringify(settings));
+}
+
+// ===================== KEYBOARD =====================
+document.addEventListener('keydown', (e) => {
+  const num = parseInt(e.key);
+  if (num >= 1 && num <= 9) {
+    inputNumber(num);
+  } else if (e.key === 'Backspace' || e.key === 'Delete') {
+    eraseCell();
+  } else if (e.key === 'z' && (e.ctrlKey || e.metaKey)) {
+    undoMove();
+  } else if (e.key === 'ArrowUp' && selected) {
+    e.preventDefault();
+    selectCell(Math.max(0, selected[0] - 1), selected[1]);
+  } else if (e.key === 'ArrowDown' && selected) {
+    e.preventDefault();
+    selectCell(Math.min(8, selected[0] + 1), selected[1]);
+  } else if (e.key === 'ArrowLeft' && selected) {
+    e.preventDefault();
+    selectCell(selected[0], Math.max(0, selected[1] - 1));
+  } else if (e.key === 'ArrowRight' && selected) {
+    e.preventDefault();
+    selectCell(selected[0], Math.min(8, selected[1] + 1));
+  }
+});
+
+// ===================== INIT =====================
+buildGrid();
+newGame('easy');
+updateLevelUI();
+updateSettingsUI();
+</script>
+</body>
+</html>
